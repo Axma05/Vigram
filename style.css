@@ -94,3 +94,7 @@ h2.center-text{margin:0}.tile{background:var(--card)}
 input[type=range]{padding:0;background:none;accent-color:var(--acc);min-height:36px}
 .msg{border-radius:var(--r,17px)}.msg.end{border-bottom-left-radius:0}.msg.out.end{border-bottom-left-radius:var(--r,17px);border-bottom-right-radius:0}
 .msg.out .meta,.msg.out .quote{color:inherit;opacity:.7}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--acc)}
+.pick{display:block;cursor:pointer}.group.pad .line:last-child{border:0}
+.calm *{animation:none!important;transition:none!important}.calm .spark{display:none}

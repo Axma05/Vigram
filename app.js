@@ -19,20 +19,25 @@ const CAT = {
 };
 
 const hue = id => [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 7;
-const avatar = (p, big) => p.id === me.id && !big ? '<span class="av c0">★</span>' : `<span class="av c${hue(p.id)} ${big ? 'lg' : ''}">${esc(p.name[0].toUpperCase())}</span>`;
+const photo = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.avatar || '') ? `<img src="${p.avatar}" alt="">` : '';
+const avatar = (p, big) => p.id === me.id && !big ? '<span class="av c0">★</span>' : `<span class="av c${hue(p.id)} ${big ? 'lg' : ''}">${photo(p) || esc(p.name[0].toUpperCase())}</span>`;
+const flag = k => store('vigram.' + k) === '1';
+const chatSet = k => { try { return new Set(JSON.parse(store(`vigram.${k}.${me.id}`) || '[]')); } catch (e) { return new Set(); } };
+const toggleSet = (k, id) => { const x = chatSet(k); x.delete(id) || x.add(id); store(`vigram.${k}.${me.id}`, JSON.stringify([...x])); };
 const title = p => p.id === me.id ? 'Избранное' : p.name;
 const day = t => new Date(t).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long'});
 const tail = '<svg class="tl" viewBox="0 0 9 18" aria-hidden="true"><path d="M9 0C8.6 8 6 13 .6 16.4C-.3 17 0 18 1.2 18H9z"/></svg>';
 let gifts = {}, stars = null;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
 document.documentElement.dataset.skin = store('vigram.look') || 'dark';
+document.documentElement.classList.toggle('calm', store('vigram.calm') === '1');
 document.documentElement.style.setProperty('--r', (store('vigram.radius') || 17) + 'px');
 const svg = d => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
   chats: svg('<path d="M4 5h13v10H9l-5 4zM17 9h3v11l-4-3h-6"/>'), contacts: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19c1-3 10-3 11 0"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'), user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-7 15-7 16 0"/>'),
   star: svg('<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2-5.6 3.2 1.3-6.2L3 9.500l6.300-.7z"/>'), gift: svg('<path d="M4 9h16v4H4zM6 13v8h12v-8M12 9v12M12 9C9 3 4 6 8 9M12 9c3-6 8-3 4 0"/>'),
-  brush: svg('<path d="M4 5h16v11H9l-5 4z"/>'), save: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'), out: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'), back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>')
+  bell: svg('<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>'), lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'), device: svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'), data: svg('<path d="M12 3a9 9 0 109 9h-9z"/>'), bolt: svg('<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>'), help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17v.5"/>'), brush: svg('<path d="M4 5h16v11H9l-5 4z"/>'), save: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'), out: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'), back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>')
 };
 const row = (act, color, icon, name, sub) => `<button class="set" data-act="${act}"><span class="sq" style="background:${color}">${I[icon]}</span><span class="grow"><div>${name}</div><div class="mut">${sub}</div></span></button>`;
 let db, me = null, channel = null, mode = 'in';
@@ -111,6 +116,7 @@ async function onChange(p) {
     await people([peerOf(p.new)]);
     await loadGifts([p.new]);
     upsert(p.new);
+    if (p.eventType === 'INSERT') announce(p.new);
   }
   list(); feed();
 }
@@ -166,13 +172,15 @@ function view() {
   if (!p) { el.innerHTML = '<p class="mut center-text">Загрузка…</p>'; return; }
   const head = `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}</h2><div class="mut">@${esc(p.username)}</div></div>`;
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
-    <div class="group">${row('profile', '#2f8fe0', 'user', 'Аккаунт', 'Имя пользователя, подарки')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
+    <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
+    <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
     <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}</div>
+    <div class="group">${row('help', '#8b63d9', 'help', 'Вопросы о Vigram', 'Как пользоваться')}</div>
     <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
   else {
     el.innerHTML = `<div class="scroll">${head}
       <div class="trio"><button data-act="gift">${I.gift}<span>Подарок</span></button><button data-act="stars">${I.star}<span>Звёзды</span></button><button data-act="settings">${I.gear}<span>Настройки</span></button></div>
-      <div class="group pad"><div>@${esc(p.username)}</div><div class="mut">Имя пользователя</div></div>
+      <div class="group pad">${about(p)}</div>
       <div class="chips"><span>Подарки</span></div><div id="mine"><p class="mut center-text">Загрузка…</p></div></div>`;
     showGifts(me.id, $('#mine'));
   }
@@ -184,11 +192,108 @@ function act(a) {
   if (a === 'stars') starsWindow();
   if (a === 'gift') choosePeer();
   if (a === 'look') lookWindow();
+  ({account: accountWindow, privacy: privacyWindow, notify: notifyWindow, datamem: dataWindow, devices: devicesWindow, energy: energyWindow, help: helpWindow})[a]?.();
   if (a === 'saved') openChat(me.id);
   if (a === 'out') db.auth.signOut();
 }
 const contactIds = () => [...new Set(S.msgs.map(peerOf))].filter(id => id !== me.id && S.people[id]).sort((a, b) => S.people[a].name.localeCompare(S.people[b].name, 'ru'));
 const person = (id, sub) => `<button class="item" data-id="${esc(id)}">${avatar(S.people[id])}<span class="grow"><div class="cut"><b>${esc(S.people[id].name)}</b></div><div class="mut cut">${esc(sub)}</div></span></button>`;
+const about = p => [[p.bio, 'О себе'], ['@' + p.username, 'Имя пользователя'], [p.birthday && new Date(p.birthday + 'T12:00').toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'}), 'День рождения']]
+  .filter(x => x[0]).map(([v, k]) => `<div class="line"><div>${esc(v)}</div><div class="mut">${k}</div></div>`).join('');
+const toggle = (id, text, on) => `<label class="set"><span class="grow">${text}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
+function shrink(file) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement('canvas');
+      c.width = c.height = 200;
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 200, 200);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', .7));
+    };
+    img.onerror = () => no(new Error('Не удалось открыть фото'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function accountWindow() {
+  const p = S.people[me.id]; if (!p) return;
+  let pic = p.avatar || null;
+  const el = modal('Аккаунт', `<div class="center-text" id="pic">${avatar(p, true)}</div><label class="btn center-text pick">Выбрать фото<input type="file" accept="image/*" hidden></label>
+    <div class="cap">Имя</div><input id="fname" maxlength="50" value="${esc(p.name)}">
+    <div class="cap">О себе</div><input id="fbio" maxlength="70" value="${esc(p.bio || '')}" placeholder="Пара слов о себе">
+    <div class="cap">День рождения</div><input id="fbirth" type="date" value="${esc(p.birthday || '')}">
+    <div class="mut">Эти данные видят все зарегистрированные пользователи.</div><button class="btn" id="save">Сохранить</button>`);
+  el.querySelector('input[type=file]').onchange = async e => {
+    if (!e.target.files[0]) return;
+    try { pic = await shrink(e.target.files[0]); el.querySelector('#pic').innerHTML = avatar({...p, avatar: pic}, true); } catch (x) { fail(x); }
+  };
+  el.querySelector('#save').onclick = async () => {
+    const v = id => el.querySelector(id).value.trim();
+    if (!v('#fname')) return toast('Введите имя');
+    const {data, error} = await db.from('profiles').update({name: v('#fname'), bio: v('#fbio') || null, birthday: v('#fbirth') || null, avatar: pic}).eq('id', me.id).select().single();
+    if (error) return toast(/column|schema|permission/i.test(error.message) ? 'Сначала выполните stage3.sql в Supabase' : error.message);
+    S.people[me.id] = data; closeModal(); view(); toast('Сохранено');
+  };
+}
+function privacyWindow() {
+  const el = modal('Конфиденциальность', `<div class="cap">Новый пароль</div><input id="p1" type="password" minlength="8" autocomplete="new-password" placeholder="От 8 символов">
+    <input id="p2" type="password" autocomplete="new-password" placeholder="Повторите пароль"><button class="btn" id="save">Сменить пароль</button>
+    <div class="mut">Вашу переписку видите только вы и собеседник. Владелец сервера имеет доступ к базе: это не секретные чаты со сквозным шифрованием.</div>`);
+  el.querySelector('#save').onclick = async () => {
+    const a = el.querySelector('#p1').value, b = el.querySelector('#p2').value;
+    if (a.length < 8) return toast('Пароль короче 8 символов');
+    if (a !== b) return toast('Пароли не совпадают');
+    const {error} = await db.auth.updateUser({password: a});
+    if (error) return fail(error);
+    closeModal(); toast('Пароль изменён');
+  };
+}
+function notifyWindow() {
+  const el = modal('Уведомления', `<div class="group">${toggle('snd', 'Звук нового сообщения', flag('sound'))}${toggle('sys', 'Всплывающие уведомления', flag('notify'))}</div><div class="mut">Работают, пока Vigram открыт или свёрнут. Если приложение закрыто, уведомления не придут.</div>`);
+  el.querySelector('#snd').onchange = e => { store('vigram.sound', e.target.checked ? '1' : '0'); if (e.target.checked) beep(); };
+  el.querySelector('#sys').onchange = async e => {
+    if (e.target.checked && (!window.Notification || await Notification.requestPermission() !== 'granted')) { e.target.checked = false; toast('Браузер не разрешил уведомления'); }
+    store('vigram.notify', e.target.checked ? '1' : '0');
+  };
+}
+let audio;
+function beep() {
+  try {
+    audio ||= new AudioContext(); audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .25);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .25);
+  } catch (e) {}
+}
+function announce(m) {
+  if (m.recipient !== me.id || m.sender === me.id || (!document.hidden && S.peer === m.sender)) return;
+  if (flag('sound')) beep();
+  if (flag('notify') && window.Notification?.permission === 'granted')
+    navigator.serviceWorker?.ready.then(r => r.showNotification(S.people[m.sender]?.name || 'Vigram', {body: m.body.slice(0, 120), icon: 'icon-192.png', tag: m.sender}));
+}
+function dataWindow() {
+  const el = modal('Данные и память', `<div class="group pad">Сообщения и подарки хранятся на сервере. На этом устройстве сохраняются только вход и настройки.</div><button class="btn" id="reset">Сбросить настройки вида, архив и закрепы</button>`);
+  el.querySelector('#reset').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('vigram.')).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); };
+}
+function devicesWindow() {
+  const el = modal('Устройства', `<div class="group pad">Если вы входили в аккаунт на чужом телефоне или компьютере, завершите остальные сеансы. Это устройство останется в аккаунте.</div><button class="btn" id="kill">Завершить все другие сеансы</button><div class="mut">Выход на других устройствах может занять до часа.</div>`);
+  el.querySelector('#kill').onclick = async () => {
+    const {error} = await db.auth.signOut({scope: 'others'});
+    if (error) return fail(error);
+    closeModal(); toast('Другие сеансы завершены');
+  };
+}
+function energyWindow() {
+  const el = modal('Энергосбережение', `<div class="group">${toggle('calm', 'Отключить анимации', flag('calm'))}</div>`);
+  el.querySelector('#calm').onchange = e => { store('vigram.calm', e.target.checked ? '1' : '0'); document.documentElement.classList.toggle('calm', e.target.checked); };
+}
+function helpWindow() {
+  modal('Вопросы о Vigram', [['Как найти друга?', 'Вкладка «Контакты» или поиск в чатах: введите его логин.'], ['Как изменить или удалить сообщение?', 'Нажмите на своё сообщение.'], ['Как закрепить чат или убрать в архив?', 'Долгое нажатие на чат в списке.'], ['Что такое Звёзды?', 'Игровая валюта для подарков, настоящие деньги не нужны.']]
+    .map(([q, a]) => `<div class="group pad"><b>${q}</b><div class="mut">${a}</div></div>`).join(''));
+}
+function chatMenu(id) {
+  const el = modal(title(S.people[id]), `<div class="group"><button class="set" data-k="pin">${chatSet('pin').has(id) ? 'Открепить' : 'Закрепить'}</button><button class="set" data-k="arch">${chatSet('arch').has(id) ? 'Вернуть из архива' : 'В архив'}</button></div>`);
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { toggleSet(b.dataset.k, id); closeModal(); list(); });
+}
 function choosePeer() {
   if (!S.people[me.id]) return;
   const el = modal('Отправить подарок', `<div class="group"><div class="cap">Это Вы</div>${person(me.id, 'купить подарок себе')}</div>
@@ -246,7 +351,7 @@ async function profile(id) {
   if (id === me.id) { S.tab = 'profile'; S.peer = null; chat(); return view(); }
   await people([id]);
   const p = S.people[id]; if (!p) return;
-  const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}</h2><div class="mut">@${esc(p.username)}</div></div>
+  const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}</h2><div class="mut">@${esc(p.username)}</div></div><div class="group pad">${about(p)}</div>
     <button class="btn" data-shop>🎁 Отправить подарок</button><div class="chips"><span>Подарки</span></div><div id="theirs"></div>`);
   el.querySelector('[data-shop]').onclick = () => shop(id);
   showGifts(id, el.querySelector('#theirs'));
@@ -280,14 +385,20 @@ function list() {
     el.querySelectorAll('.item').forEach(b => b.onclick = () => openChat(b.dataset.id));
     return;
   }
-  const ids = S.q ? S.found.map(p => p.id) : Object.keys(last).sort((a, b) => last[b].id - last[a].id);
-  el.innerHTML = ids.map(id => {
+  const pins = chatSet('pin'), arch = chatSet('arch');
+  const inArch = Object.keys(last).some(id => arch.has(id));
+  if (!inArch) S.archive = false;
+  const ids = S.q ? S.found.map(p => p.id) : Object.keys(last).filter(id => arch.has(id) === !!S.archive).sort((a, b) => pins.has(b) - pins.has(a) || last[b].id - last[a].id);
+  const archRow = !S.q && inArch ? `<button class="item" id="arch"><span class="av c6">▤</span><b>${S.archive ? '← Все чаты' : 'Архив чатов'}</b></button>` : '';
+  el.innerHTML = archRow + (ids.map(id => {
     const p = S.people[id]; if (!p) return '';
     const unread = S.msgs.filter(m => m.sender === id && m.recipient === me.id && !m.read_at).length;
     return `<button class="item ${S.peer === id ? 'on' : ''}" data-id="${esc(id)}">${avatar(p)}
-      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}</b><span class="mut">${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
-  }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`;
-  el.querySelectorAll('.item').forEach(b => b.onclick = () => { S.peer = b.dataset.id; S.reply = S.edit = S.sel = null; chat(); list(); });
+      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
+  }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`);
+  if (archRow) $('#arch').onclick = () => { S.archive = !S.archive; list(); };
+  el.querySelectorAll('.item[data-id]').forEach(b => b.oncontextmenu = e => { e.preventDefault(); chatMenu(b.dataset.id); });
+  el.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => { S.peer = b.dataset.id; S.reply = S.edit = S.sel = null; chat(); list(); });
 }
 function chat() {
   const el = $('.chat'), p = S.people[S.peer];

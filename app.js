@@ -182,3 +182,10 @@ async function send(e) {
   list();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) load(); });
+
+// Нажатие по полю или рядом с ним ставит курсор и открывает клавиатуру
+document.addEventListener('click', e => {
+  if (e.target.closest('button')) return;
+  const field = e.target.closest('input, textarea') || e.target.closest('.compose')?.querySelector('textarea');
+  field?.focus();
+});

@@ -22,3 +22,8 @@ input,textarea{background:var(--hov);border:0;border-radius:12px;padding:11px 14
 .ctx{display:flex;gap:8px;align-items:center;padding:4px 12px;background:var(--bg)}.menu{display:flex;gap:14px;flex-wrap:wrap;padding:8px 12px;background:var(--bg)}
 .back{display:none;font-size:22px}
 @media(max-width:700px){.side{width:100%;border:0}.chat{display:none}.app.open .side{display:none}.app.open .chat{display:flex}.back{display:block}}
+
+/* крупные поля для пальца */
+input,textarea{font-size:17px;min-height:52px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.compose{padding:10px 10px 22px;cursor:text}.compose textarea{min-width:0;padding:15px 16px}
+.compose .btn{min-width:56px;min-height:52px}.card{gap:14px}.card .btn,.card .link{min-height:48px}

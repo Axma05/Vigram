@@ -4,7 +4,10 @@ const cfg = window.VIGRAM_CONFIG || {};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = s => root.querySelector(s);
 const hm = t => new Date(t).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
-const sv = b => `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+let svNo = 0;
+const svRaw = b => `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+// у каждой картинки свои id градиентов, иначе скрытые копии ломают видимые
+const sv = b => { const n = ++svNo; return svRaw(b).replace(/id="(\w+)"/g, `id="$1-${n}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${n})`); };
 const grad = (id,a,b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const CAT = {
  rose:{n:'Роза',p:25,s:50000,a:grad('gr','#ff6b81','#c2113b')+'<path d="M50 52V92" stroke="#2e9e55" stroke-width="5"/><path d="M50 76q-20 2-24-14q20-2 24 14M50 70q18 0 22-15q-19-2-22 15" fill="#3cbf6a"/><path d="M26 26q12 6 24-16q12 22 24 16q4 32-24 32t-24-32z" fill="url(#gr)"/><path d="M36 30q14 18 28 0q-4 22-14 22t-14-22z" fill="#ff8fa0"/>'},
@@ -25,6 +28,14 @@ const flag = k => store('vigram.' + k) === '1';
 const chatSet = k => { try { return new Set(JSON.parse(store(`vigram.${k}.${me.id}`) || '[]')); } catch (e) { return new Set(); } };
 const toggleSet = (k, id) => { const x = chatSet(k); x.delete(id) || x.add(id); store(`vigram.${k}.${me.id}`, JSON.stringify([...x])); };
 const title = p => p.id === me.id ? 'Избранное' : p.name;
+const RAR = {common: 'Обычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный'};
+const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff','#3c1a78'], 'Изумруд': ['#3fd69a','#0b5641'], 'Рубин': ['#ff6f7d','#7a1029'], 'Оникс': ['#6b7280','#111318'], 'Янтарь': ['#ffc14d','#8a4b00']};
+const badge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
+function nftCard(g) {
+  const c = CAT[g.type], [a, b] = BACK[g.backdrop] || BACK['Сапфир'];
+  return `<span class="nft ${g.rarity}" style="--a:${a};--b:${b}"><span class="pattern">${`<i>${esc(g.symbol)}</i>`.repeat(12)}</span>${sv(c.a)}<b>${c.n}</b><small>#${g.num} · ${RAR[g.rarity]}</small></span>`;
+}
+const art = g => g.num ? nftCard(g) : `<span class="plain">${sv(CAT[g.type].a)}<b>${CAT[g.type].n}</b></span>`;
 const day = t => new Date(t).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long'});
 const tail = '<svg class="tl" viewBox="0 0 9 18" aria-hidden="true"><path d="M9 0C8.6 8 6 13 .6 16.4C-.3 17 0 18 1.2 18H9z"/></svg>';
 let gifts = {}, stars = null;
@@ -64,7 +75,7 @@ function auth() {
     ${up ? '<input name="name" placeholder="Имя" maxlength="50" required><input name="username" placeholder="Логин: латиница, цифры, _" pattern="[A-Za-z0-9_]{3,20}" autocapitalize="off" required>' : ''}
     <input name="email" type="email" placeholder="Email" autocomplete="email" required>
     <input name="password" type="password" placeholder="Пароль, от 8 символов" minlength="8" autocomplete="${up ? 'new-password' : 'current-password'}" required>
-    <div class="err"></div><button class="btn">${up ? 'Создать аккаунт' : 'Войти'}</button>
+    ${up ? '<div class="mut">Владелец Vigram видит время входа и тип устройства. Переписка не зашифрована сквозным шифрованием.</div>' : ''}<div class="err"></div><button class="btn">${up ? 'Создать аккаунт' : 'Войти'}</button>
     <button type="button" class="link">${up ? 'У меня уже есть аккаунт' : 'Зарегистрироваться'}</button></form></div>`;
   $('.link').onclick = () => { mode = up ? 'in' : 'up'; auth(); };
   $('form').onsubmit = async e => {
@@ -80,6 +91,7 @@ function auth() {
   };
 }
 function stop() {
+  clearInterval(pinger);
   if (channel) db.removeChannel(channel);
   channel = null; S = {tab: 'chats', msgs: [], people: {}, peer: null, q: '', found: [], reply: null, edit: null, sel: null};
   gifts = {}; stars = null; closeModal();
@@ -93,12 +105,14 @@ async function start() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, onChange)
     .subscribe(status => { if (status === 'SUBSCRIBED') load(); });
   view(); chat(); await load(); view(); await wallet_refresh();
+  presence();
 }
 async function people(ids) {
   const need = [...new Set(ids)].filter(id => !S.people[id]);
   if (!need.length) return;
   const {data} = await db.from('profiles').select('*').in('id', need);
   (data || []).forEach(p => S.people[p.id] = p);
+  await loadGifts((data || []).map(p => ({gift_id: p.worn})));
 }
 const peerOf = m => m.sender === me.id ? m.recipient : m.sender;
 async function load() {
@@ -106,7 +120,8 @@ async function load() {
   if (error) return fail(error);
   S.msgs = data.reverse();
   await people([me.id, ...S.msgs.map(peerOf)]);
-  await loadGifts(S.msgs);
+  gifts = {};
+  await loadGifts([...S.msgs, ...Object.values(S.people).map(p => ({gift_id: p.worn}))]);
   list(); feed();
 }
 async function onChange(p) {
@@ -170,12 +185,13 @@ function view() {
     return list();
   }
   if (!p) { el.innerHTML = '<p class="mut center-text">Загрузка…</p>'; return; }
-  const head = `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}</h2><div class="mut">@${esc(p.username)}</div></div>`;
+  const head = `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}${badge(p)}</h2><div class="mut">@${esc(p.username)}</div></div>`;
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
     <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
     <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
     <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}</div>
     <div class="group">${row('help', '#8b63d9', 'help', 'Вопросы о Vigram', 'Как пользоваться')}</div>
+    ${S.admin ? `<div class="group">${row('admin', '#d4a017', 'lock', 'Панель владельца', 'Пользователи и жалобы')}</div>` : ''}
     <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
   else {
     el.innerHTML = `<div class="scroll">${head}
@@ -192,6 +208,7 @@ function act(a) {
   if (a === 'stars') starsWindow();
   if (a === 'gift') choosePeer();
   if (a === 'look') lookWindow();
+  if (a === 'admin') adminWindow();
   ({account: accountWindow, privacy: privacyWindow, notify: notifyWindow, datamem: dataWindow, devices: devicesWindow, energy: energyWindow, help: helpWindow})[a]?.();
   if (a === 'saved') openChat(me.id);
   if (a === 'out') db.auth.signOut();
@@ -237,7 +254,7 @@ function accountWindow() {
 function privacyWindow() {
   const el = modal('Конфиденциальность', `<div class="cap">Новый пароль</div><input id="p1" type="password" minlength="8" autocomplete="new-password" placeholder="От 8 символов">
     <input id="p2" type="password" autocomplete="new-password" placeholder="Повторите пароль"><button class="btn" id="save">Сменить пароль</button>
-    <div class="mut">Вашу переписку видите только вы и собеседник. Владелец сервера имеет доступ к базе: это не секретные чаты со сквозным шифрованием.</div>`);
+    <div class="mut">Вашу переписку видите только вы и собеседник. Владелец видит ваш логин, время входа, тип устройства, число сообщений и подарков, а также сообщения, на которые подана жалоба. У него есть доступ к базе сервера: это не секретные чаты со сквозным шифрованием.</div>`);
   el.querySelector('#save').onclick = async () => {
     const a = el.querySelector('#p1').value, b = el.querySelector('#p2').value;
     if (a.length < 8) return toast('Пароль короче 8 символов');
@@ -294,6 +311,41 @@ function chatMenu(id) {
   const el = modal(title(S.people[id]), `<div class="group"><button class="set" data-k="pin">${chatSet('pin').has(id) ? 'Открепить' : 'Закрепить'}</button><button class="set" data-k="arch">${chatSet('arch').has(id) ? 'Вернуть из архива' : 'В архив'}</button></div>`);
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { toggleSet(b.dataset.k, id); closeModal(); list(); });
 }
+function deviceName() {
+  const u = navigator.userAgent;
+  const os = /Android/.test(u) ? 'Android' : /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Другое';
+  const br = /EdgA?\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /YaBrowser/.test(u) ? 'Яндекс' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : 'Safari';
+  return `${os} · ${br}${matchMedia('(display-mode: standalone)').matches ? ' · приложение' : ''}`;
+}
+let pinger = null;
+async function presence() {
+  clearInterval(pinger);
+  const ping = async () => { if (me && !document.hidden) await db.rpc('ping', {dev: deviceName()}); };
+  pinger = setInterval(ping, 60000); await ping();
+  const {data} = await db.rpc('is_admin'); S.admin = data === true; if (S.tab === 'settings') view();
+}
+const when = t => t ? `${day(t)}, ${hm(t)}` : '—';
+async function adminWindow(tab = 'users') {
+  const {data, error} = await db.rpc(tab === 'users' ? 'admin_users' : 'admin_reports');
+  if (error) return fail(error);
+  const online = u => u.last_seen && Date.now() - new Date(u.last_seen) < 150000;
+  const body = tab === 'users'
+    ? `<div class="grid2"><div class="group pad center-text"><div class="big">${data.length}</div><div class="mut">пользователей</div></div><div class="group pad center-text"><div class="big">${data.filter(online).length}</div><div class="mut">сейчас в сети</div></div></div>
+      ${data.map(u => `<div class="group pad"><div class="row"><b class="grow cut">${esc(u.name)} <span class="mut">@${esc(u.username)}</span></b>${online(u) ? '<span class="plus">в сети</span>' : ''}</div>
+        <div class="mut">Регистрация: ${when(u.joined)}<br>Был(а): ${when(u.last_seen)}<br>Устройство: ${esc(u.device || '—')}<br>Сообщений: ${u.sent} · Подарков: ${u.gifts}</div>
+        ${u.id === me.id ? '' : `<button class="link ${u.banned ? '' : 'red'}" data-ban="${u.id}" data-state="${u.banned ? '' : '1'}">${u.banned ? 'Разблокировать' : 'Заблокировать'}</button>`}</div>`).join('')}`
+    : data.map(r => `<div class="group pad"><div class="mut">@${esc(r.reporter)} жалуется на @${esc(r.author)} · ${when(r.created_at)}</div><div>${esc(r.body)}</div></div>`).join('') || '<p class="mut center-text">Жалоб нет</p>';
+  const el = modal('Панель владельца', `<div class="chips">${[['users','Пользователи'],['reports','Жалобы']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>${body}`);
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => adminWindow(b.dataset.t));
+  el.querySelectorAll('[data-ban]').forEach(b => b.onclick = async () => {
+    const {error} = await db.rpc('admin_ban', {who: b.dataset.ban, state: !!b.dataset.state});
+    if (error) return fail(error);
+    adminWindow();
+  });
+}
+function paintBar() { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).backgroundColor; }
+paintBar();
+new MutationObserver(paintBar).observe(document.documentElement, {attributes: true, attributeFilter: ['data-skin']});
 function choosePeer() {
   if (!S.people[me.id]) return;
   const el = modal('Отправить подарок', `<div class="group"><div class="cap">Это Вы</div>${person(me.id, 'купить подарок себе')}</div>
@@ -345,13 +397,49 @@ async function loadGifts(rows) {
 }
 async function showGifts(id, box) {
   const {data, error} = await db.from('gifts').select('*').eq('owner', id).order('id', {ascending: false});
-  box.innerHTML = error ? '<p class="mut center-text">Раздел заработает после stage2.sql</p>' : data.length ? `<div class="grid3">${data.map(g => `<div class="tile">${sv(CAT[g.type]?.a || '')}<div class="mut cut">${esc(CAT[g.type]?.n || g.type)}</div></div>`).join('')}</div>` : '<p class="mut center-text">Подарков пока нет</p>';
+  if (error) { box.innerHTML = '<p class="mut center-text">Раздел заработает после stage2.sql</p>'; return; }
+  data.forEach(g => gifts[g.id] = g);
+  box.innerHTML = data.length ? `<div class="grid3">${data.map(g => `<button class="cell" data-g="${g.id}">${art(g)}</button>`).join('')}</div>` : '<p class="mut center-text">Подарков пока нет</p>';
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => giftView(+b.dataset.g));
+}
+async function giftView(id, msgId) {
+  const {data} = await db.from('gifts').select('*').in('id', [id]);
+  const g = data?.[0]; if (!g) return toast('Этого подарка больше нет');
+  gifts[g.id] = g;
+  const t = await db.from('gift_types').select('*');
+  const type = (t.data || []).find(x => x.type === g.type); if (!type) return;
+  await people([g.owner, g.sender].filter(Boolean));
+  const mine = g.owner === me.id, name = i => i === me.id ? 'Вы' : S.people[i]?.name || '—', wearing = S.people[me.id]?.worn === g.id;
+  const rows = [['Владелец', name(g.owner)], ['От кого', name(g.sender)], ['Дата', day(g.created_at)], ['Ценность', '⭐ ' + type.price], ['Тираж', `${type.sold} из ${type.supply}`]]
+    .concat(g.num ? [['Номер', '#' + g.num], ['Редкость', RAR[g.rarity]], ['Фон', g.backdrop], ['Узор', g.symbol]] : []);
+  const value = Math.floor((type.price + (g.num ? 100 : 0)) * .8);
+  const el = modal(CAT[g.type].n, `<div class="stage">${art(g)}</div><div class="group pad">${rows.map(([k, v]) => `<div class="row line"><span class="mut grow">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    ${mine ? `${g.num ? `<button class="btn" data-a="wear">${wearing ? 'Снять из профиля' : 'Надеть в профиль'}</button>` : '<button class="btn gold" data-a="mint">✨ Улучшить до NFT за 100 ⭐</button>'}
+    <button class="btn soft" data-a="give">Передарить</button><button class="btn soft" data-a="sell">Продать за ${value} ⭐</button>` : ''}
+    ${msgId && !mine && S.msgs.find(m => m.id === msgId)?.sender !== me.id ? '<button class="link" data-a="report">Пожаловаться</button>' : ''}`);
+  const run = async (fn, args, after) => {
+    const {error} = await db.rpc(fn, args);
+    if (error) return toast(/schema cache|does not exist/i.test(error.message) ? 'Сначала выполните stage4.sql в Supabase' : error.message);
+    await after();
+  };
+  const refresh = async () => { const r = await db.from('profiles').select('*').in('id', [me.id]); if (r.data?.[0]) S.people[me.id] = r.data[0]; await load(); view(); };
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'mint') run('mint', {gid: g.id}, async () => { salute(); await refresh(); giftView(g.id); });
+    if (a === 'wear') run('wear', {gid: wearing ? null : g.id}, async () => { await refresh(); giftView(g.id); });
+    if (a === 'sell' && confirm(`Продать подарок за ${value} ⭐? Вернуть его будет нельзя.`)) run('sell_gift', {gid: g.id}, async () => { closeModal(); delete gifts[g.id]; await refresh(); toast(`+${value} ⭐`); });
+    if (a === 'report') run('report', {mid: msgId}, async () => { closeModal(); toast('Жалоба отправлена'); });
+    if (a === 'give') {
+      const pick = modal('Кому передарить', `<div class="group">${contactIds().map(i => person(i, '@' + S.people[i].username)).join('') || '<p class="mut center-text">Нет контактов</p>'}</div>`);
+      pick.querySelectorAll('[data-id]').forEach(x => x.onclick = () => run('transfer_gift', {gid: g.id, peer: x.dataset.id}, async () => { salute(); await refresh(); S.tab = 'chats'; view(); openChat(x.dataset.id); }));
+    }
+  });
 }
 async function profile(id) {
   if (id === me.id) { S.tab = 'profile'; S.peer = null; chat(); return view(); }
   await people([id]);
   const p = S.people[id]; if (!p) return;
-  const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}</h2><div class="mut">@${esc(p.username)}</div></div><div class="group pad">${about(p)}</div>
+  const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}${badge(p)}</h2><div class="mut">@${esc(p.username)}</div></div><div class="group pad">${about(p)}</div>
     <button class="btn" data-shop>🎁 Отправить подарок</button><div class="chips"><span>Подарки</span></div><div id="theirs"></div>`);
   el.querySelector('[data-shop]').onclick = () => shop(id);
   showGifts(id, el.querySelector('#theirs'));
@@ -361,7 +449,12 @@ async function shop(peer) {
   const {data, error} = await db.from('gift_types').select('*');
   if (error) return fail(error);
   const types = Object.fromEntries(data.map(t => [t.type, t]));
-  const el = modal('Отправить подарок', `<div class="mut">Баланс: ⭐ ${stars}</div><div class="grid3">${Object.entries(CAT).filter(([k]) => types[k]).map(([k, c]) => `<button class="tile" data-k="${k}">${sv(c.a)}<div class="cut">${c.n}</div><div class="gold-text">⭐ ${types[k].price}</div><div class="mut">ост. ${types[k].supply - types[k].sold}</div></button>`).join('')}</div>`);
+  const f = shop.filter || 'all';
+  const keys = Object.keys(CAT).filter(k => types[k] && (f === 'all' || (f === 'cheap' ? types[k].price <= 150 : types[k].supply <= 5000)));
+  const el = modal('Отправить подарок', `<div class="center-text"><div class="mut">${peer === me.id ? 'Подарок себе' : 'Для: ' + esc(S.people[peer]?.name || '')}</div><b class="gold-text">Баланс: ⭐ ${stars}</b></div>
+    <div class="chips">${[['all','Все подарки'],['cheap','До 150 ⭐'],['rare','Редкие']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+    <div class="grid3">${keys.map(k => `<button class="tile offer" data-k="${k}">${types[k].supply <= 5000 ? '<em>редкий</em>' : ''}${sv(CAT[k].a)}<div class="cut">${CAT[k].n}</div><span class="price">⭐ ${types[k].price}</span><div class="mut">ост. ${types[k].supply - types[k].sold}</div></button>`).join('')}</div>`);
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { shop.filter = b.dataset.f; shop(peer); });
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => confirmGift(peer, b.dataset.k, types[b.dataset.k].price));
 }
 function confirmGift(peer, kind, price) {
@@ -394,7 +487,7 @@ function list() {
     const p = S.people[id]; if (!p) return '';
     const unread = S.msgs.filter(m => m.sender === id && m.recipient === me.id && !m.read_at).length;
     return `<button class="item ${S.peer === id ? 'on' : ''}" data-id="${esc(id)}">${avatar(p)}
-      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
+      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}${badge(p)}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
   }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`);
   if (archRow) $('#arch').onclick = () => { S.archive = !S.archive; list(); };
   el.querySelectorAll('.item[data-id]').forEach(b => b.oncontextmenu = e => { e.preventDefault(); chatMenu(b.dataset.id); });
@@ -404,7 +497,7 @@ function chat() {
   const el = $('.chat'), p = S.people[S.peer];
   $('.app').classList.toggle('open', !!p);
   if (!p) { el.innerHTML = '<div class="center mut">Выберите чат</div>'; return; }
-  el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}</b><div class="mut">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
+  el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}${badge(p)}</b><div class="mut">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
     <div class="feed"></div><div id="extra"></div><form class="compose"><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><button class="btn send" aria-label="Отправить">➤</button></form>`;
   $('.back').onclick = () => { S.peer = null; chat(); list(); };
   $('.who').onclick = () => profile(S.peer);
@@ -423,8 +516,10 @@ function feed(down) {
     const sep = d !== prev ? `<div class="day">${d}</div>` : ''; prev = d;
     const next = msgs[i + 1], end = !next || next.sender !== m.sender || day(next.created_at) !== d;
     const g = m.gift_id && gifts[m.gift_id], c = g && CAT[g.type];
-    return sep + `<button class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}${c ? `<span class="gift">${sv(c.a)}<b>${c.n}</b></span>` : ''}<span>${esc(m.body)}</span><span class="meta">${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</span>${end ? tail : ''}</button>`;
+    if (c) return sep + `<div class="service" data-gift="${g.id}" data-id="${m.id}"><div class="mut">${out ? 'Вы отправили подарок' : esc(S.people[m.sender]?.name || '') + ' дарит вам подарок'}</div>${art(g)}${m.body !== '🎁 Подарок' ? `<p>${esc(m.body)}</p>` : ''}<span class="view-btn">Посмотреть</span><div class="mut">${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</div></div>`;
+    return sep + `<button class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}<span>${esc(m.body)}</span><span class="meta">${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</span>${end ? tail : ''}</button>`;
   }).join('');
+  el.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => giftView(+b.dataset.gift, +b.dataset.id));
   el.querySelectorAll('.msg').forEach(b => b.onclick = () => { S.sel = +b.dataset.id; extra(); });
   if (stick) el.scrollTop = el.scrollHeight;
   if (!document.hidden && msgs.some(m => m.recipient === me.id && !m.read_at)) db.rpc('mark_read', {peer: S.peer}).then(({error}) => {
@@ -437,7 +532,7 @@ function extra() {
   if (!m) { el.innerHTML = ''; return; }
   const out = m.sender === me.id;
   el.innerHTML = S.sel
-    ? `<div class="menu"><button data-a="reply">Ответить</button><button data-a="copy">Копировать</button>${out ? '<button data-a="edit">Изменить</button><button data-a="del" style="color:#e53935">Удалить</button>' : ''}<button data-a="close">Закрыть</button></div>`
+    ? `<div class="menu"><button data-a="reply">Ответить</button><button data-a="copy">Копировать</button>${out ? '' : '<button data-a="report">Пожаловаться</button>'}${out ? '<button data-a="edit">Изменить</button><button data-a="del" style="color:#e53935">Удалить</button>' : ''}<button data-a="close">Закрыть</button></div>`
     : `<div class="ctx"><div class="grow cut mut">${S.edit ? 'Редактирование' : 'Ответ'}: ${esc(m.body)}</div><button data-a="close">✕</button></div>`;
   el.querySelectorAll('button').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
@@ -446,6 +541,10 @@ function extra() {
       const {error} = await db.from('messages').delete().eq('id', m.id);
       if (error) return fail(error);
       S.msgs = S.msgs.filter(x => x.id !== m.id); feed(); list();
+    }
+    if (a === 'report' && confirm('Отправить это сообщение владельцу как жалобу?')) {
+      const {error} = await db.rpc('report', {mid: m.id});
+      toast(error ? 'Жалобы заработают после stage4.sql' : 'Жалоба отправлена');
     }
     if (a === 'copy') navigator.clipboard?.writeText(m.body).catch(() => {});
     if (a === 'close' && S.edit) $('textarea').value = '';
@@ -479,4 +578,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('button')) return;
   const field = e.target.closest('input, textarea') || e.target.closest('.compose')?.querySelector('textarea');
   field?.focus();
+});
+
+// Наклон NFT-карточки пальцем или мышью
+document.addEventListener('pointermove', e => {
+  const s = e.target.closest?.('.stage'); if (!s) return;
+  const r = s.getBoundingClientRect(), c = s.firstElementChild;
+  c.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 24 + 'deg');
+  c.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 24 + 'deg');
 });

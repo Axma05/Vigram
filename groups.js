@@ -57,9 +57,9 @@ function openGroup(id) {
 function groupList(el) {
   if (!el || S.tab !== 'chats' || S.archive) return;
   const head = document.querySelector('.view .top');
-  if (head && !head.querySelector('.newchat')) {
-    head.insertAdjacentHTML('beforeend', '<button type="button" class="ib newchat" aria-label="Создать группу или канал">✚</button>');
-    head.querySelector('.newchat').onclick = newChatWindow;
+  if (head && !document.querySelector('.view .newchat')) {
+    head.parentElement.insertAdjacentHTML('beforeend', '<button type="button" class="fab newchat" aria-label="Новое сообщение">+</button>');
+    document.querySelector('.view .newchat').onclick = newMessage;
   }
   const row = (c, sub) => `<button class="item ${S.group === c.id ? 'on' : ''}" data-g="${c.id}">${gAv(c)}<span class="grow"><div class="row"><b class="cut grow">${esc(c.title)}</b><span class="mut">${G.last[c.id] && !S.q ? hm(G.last[c.id].created_at) : ''}</span></div><div class="cut mut">${esc(sub)}</div></span></button>`;
   const q = S.q;

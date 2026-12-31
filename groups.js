@@ -66,7 +66,7 @@ function groupList(el) {
     .sort((a, b) => new Date(G.last[b.id]?.created_at || b.created_at) - new Date(G.last[a.id]?.created_at || a.created_at));
   const draw = found => {
     el.querySelectorAll('[data-g]').forEach(x => x.remove());
-    const html = mine.map(c => row(c, q && c.username ? '@' + c.username : G.last[c.id]?.body || (c.kind === 'channel' ? 'Канал создан' : 'Группа создана'))).join('')
+    const html = mine.map(c => row(c, q && c.username ? '@' + c.username : preview(G.last[c.id]?.body) || (c.kind === 'channel' ? 'Канал создан' : 'Группа создана'))).join('')
       + found.map(c => row(c, (c.kind === 'channel' ? 'Канал · @' : 'Группа · @') + c.username)).join('');
     if (!html) return;
     el.querySelector('p.mut')?.remove();
@@ -124,6 +124,7 @@ function groupChat() {
     $('form').onsubmit = e => { e.preventDefault(); box.value.trim() ? groupSend() : record(); };
     box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); $('form').requestSubmit(); } };
     box.onfocus = () => { picker.hidden = true; };
+    stickerPicker(picker);
     $('.smile').onclick = () => { picker.hidden = !picker.hidden; };
     picker.onclick = e => { if (e.target.tagName === 'BUTTON') box.setRangeText(e.target.textContent, box.selectionStart, box.selectionEnd, 'end'); };
     $('.clip input').onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0]); e.target.value = ''; };

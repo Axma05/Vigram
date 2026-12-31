@@ -190,3 +190,17 @@ video.photo{background:#000}.file{display:flex;align-items:center;gap:8px;color:
 /* группы и каналы */
 .view .top{display:flex;align-items:center;justify-content:space-between}.newchat{font-size:22px;color:var(--acc);min-width:44px;min-height:44px}
 .author{display:block;font-size:13px;color:var(--acc)}.msg.out .author{color:inherit}.readonly{padding:16px}.set.red{color:#e5484d}
+/* обложка, музыка, стикеры */
+.hero{position:relative;overflow:hidden;border-radius:18px}.hero.covered{padding:18px 8px;color:#fff}.hero.covered .mut{color:#fffc}
+.hero>:not(.deco){position:relative}.deco{position:absolute;inset:0;pointer-events:none}.deco i{position:absolute;font-style:normal;font-size:20px;opacity:.45;animation:sway 3s ease-in-out infinite}
+.music{margin:10px auto 0;max-width:300px}.music audio{width:100%;height:38px;margin-top:4px}
+.covers{display:flex;gap:8px;flex-wrap:wrap}.covers button{width:42px;height:42px;border-radius:50%;border:2px solid var(--line)}.covers button.on{border-color:var(--tx)}
+.picker .stickers{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr)}.picker .stickers .sticker{width:64px;height:64px}
+.sticker{display:block;width:128px;height:128px;overflow:visible}.sticker .all{transform-origin:50px 90px;animation:breath 2.4s ease-in-out infinite}
+.sticker.shake .all{animation:shake .5s ease-in-out infinite}.sticker.jump .all{animation:jump 1s ease-in-out infinite}.sticker.beat .all{animation:beat 1.1s ease-in-out infinite}.sticker.nod .all,.sticker.wave .all{animation:sway 2s ease-in-out infinite}
+.sticker .hand{animation:hand .7s ease-in-out infinite alternate}.sticker .up{animation:upfade 1.8s ease-in infinite}.sticker .drop{animation:drop 1.2s ease-in infinite}
+@keyframes breath{50%{transform:scale(1.04,.96)}}@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes jump{40%{transform:translateY(-12px)}}
+@keyframes beat{15%{transform:scale(1.1)}30%{transform:scale(1)}}@keyframes sway{50%{transform:rotate(5deg)}}@keyframes hand{to{transform:translate(2px,-18px)}}
+@keyframes upfade{from{transform:translateY(8px);opacity:0}40%{opacity:1}to{transform:translateY(-12px);opacity:0}}@keyframes drop{to{transform:translateY(18px);opacity:0}}
+.calm .sticker *,.calm .deco i{animation:none!important}
+.msg:has(.sticker){background:none!important;box-shadow:none}.msg:has(.sticker) .tl{display:none}.msg:has(.sticker) .meta{background:#0008;color:#fff;border-radius:10px;padding:1px 8px}

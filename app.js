@@ -238,6 +238,7 @@ function content(m) {
   if (m.media_type === 'voice') return `<span class="voice"><span class="play" data-play="${esc(m.media)}">${playing === m.media ? '❚❚' : '▶'}</span><span class="bars">${'<i></i>'.repeat(22)}</span><span class="mut">${clock(m.duration || 0)}</span></span>`;
   if (m.media_type === 'video') return `<video class="photo" controls playsinline preload="metadata" src="${esc(links[m.media]?.url || '')}"></video>`;
   if (m.media_type === 'file') return `<a class="file" target="_blank" rel="noopener" href="${links[m.media] ? esc(links[m.media].url + '&download=' + encodeURIComponent(m.body)) : ''}"><span>📄</span><b class="cut">${esc(m.body)}</b></a>`;
+  const st = stickerKey(m); if (st && STICKERS[st]) return sticker(st);
   return `<span>${esc(m.body)}</span>`;
 }
 player.onended = () => { playing = null; feed(); };
@@ -332,7 +333,7 @@ function view() {
     return list();
   }
   if (!p) { el.innerHTML = '<p class="mut center-text">Загрузка…</p>'; return; }
-  const head = `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}${badge(p)}</h2><div class="mut">@${esc(p.username)}</div></div>`;
+  const head = hero(p);
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
     <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
     <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
@@ -387,6 +388,7 @@ function accountWindow() {
     <div class="cap">О себе</div><input id="fbio" maxlength="70" value="${esc(p.bio || '')}" placeholder="Пара слов о себе">
     <div class="cap">День рождения</div><input id="fbirth" type="date" value="${esc(p.birthday || '')}">
     <div class="mut">Эти данные видят все зарегистрированные пользователи.</div><button class="btn" id="save">Сохранить</button>`);
+  profileExtras(el);
   el.querySelector('input[type=file]').onchange = async e => {
     if (!e.target.files[0]) return;
     try { pic = await shrink(e.target.files[0]); el.querySelector('#pic').innerHTML = avatar({...p, avatar: pic}, true); } catch (x) { fail(x); }
@@ -611,9 +613,9 @@ async function blockButton(id, b) {
 }
 async function profile(id) {
   if (id === me.id) { S.tab = 'profile'; S.peer = null; chat(); return view(); }
-  await people([id]);
+  delete S.people[id]; await people([id]);
   const p = S.people[id]; if (!p) return;
-  const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}${badge(p)}</h2><div class="mut">@${esc(p.username)}</div></div><div class="group pad">${about(p)}</div>
+  const el = modal('Профиль', `${hero(p)}<div class="group pad">${about(p)}</div>
     <button class="btn" data-shop>🎁 Отправить подарок</button><button class="link red" data-block hidden></button><div class="chips"><span>Подарки</span></div><div id="theirs"></div>`);
   blockButton(id, el.querySelector('[data-block]'));
   el.querySelector('[data-shop]').onclick = () => shop(id);
@@ -676,7 +678,7 @@ function list() {
     const p = S.people[id]; if (!p) return '';
     const unread = S.msgs.filter(m => m.sender === id && m.recipient === me.id && !m.read_at).length;
     return `<button class="item ${S.peer === id ? 'on' : ''}" data-id="${esc(id)}">${avatar(p)}
-      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}${badge(p)}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
+      <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}${badge(p)}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : preview(last[id]?.body))}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
   }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`);
   groupList(el);
   if (archRow) $('#arch').onclick = () => { S.archive = !S.archive; list(); };
@@ -715,6 +717,7 @@ function chat() {
   $('.who').onclick = () => profile(S.peer);
   $('.gift-btn').onclick = () => shop(S.peer);
   $('form').onsubmit = e => { if (!$('textarea').value.trim()) { e.preventDefault(); return record(); } send(e); };
+  stickerPicker($('.picker'));
   $('.smile').onclick = () => { $('.picker').hidden = !$('.picker').hidden; };
   $('.picker').onclick = e => { if (e.target.tagName !== 'BUTTON') return; const t = $('textarea'); t.setRangeText(e.target.textContent, t.selectionStart, t.selectionEnd, 'end'); };
   $('textarea').onfocus = () => { $('.picker').hidden = true; };

@@ -127,6 +127,7 @@ function auth() {
 }
 function stop() {
   groupsStop();
+  callsStop();
   clearInterval(pinger);
   if (channel) db.removeChannel(channel);
   if (reactChannel) db.removeChannel(reactChannel);
@@ -143,7 +144,7 @@ async function start() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, onChange)
     .subscribe(status => { if (status === 'SUBSCRIBED') load(); });
   reactChannel = db.channel('reacts-' + me.id).on('postgres_changes', {event: '*', schema: 'public', table: 'reactions'}, () => loadReactions()).subscribe();
-  view(); chat(); groupsStart(); await load(); view(); await wallet_refresh();
+  view(); chat(); groupsStart(); callsStart(); await load(); view(); await wallet_refresh();
   presence();
 }
 async function people(ids) {
@@ -718,6 +719,7 @@ function chat() {
   $('.gift-btn').onclick = () => shop(S.peer);
   $('form').onsubmit = e => { if (!$('textarea').value.trim()) { e.preventDefault(); return record(); } send(e); };
   stickerPicker($('.picker'));
+  callButtons();
   $('.smile').onclick = () => { $('.picker').hidden = !$('.picker').hidden; };
   $('.picker').onclick = e => { if (e.target.tagName !== 'BUTTON') return; const t = $('textarea'); t.setRangeText(e.target.textContent, t.selectionStart, t.selectionEnd, 'end'); };
   $('textarea').onfocus = () => { $('.picker').hidden = true; };

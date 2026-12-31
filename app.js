@@ -10,6 +10,11 @@ const svRaw = b => `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${
 const sv = b => { const n = ++svNo; return svRaw(b).replace(/id="(\w+)"/g, `id="$1-${n}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${n})`); };
 const grad = (id,a,b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const CAT = {
+ sweetheart:{n:'Сердце с бантом',p:15,s:60000,a:'<path d="M50 88C10 60 8 30 28 20q14-6 22 10q8-16 22-10c20 10 18 40-22 68z" fill="#f4485e"/><path d="M14 66L86 34" stroke="#ffc83d" stroke-width="9"/><path d="M50 50q-30-22-24 4q10 6 24-4q14 26 24 10q2-22-24-10" fill="#ffd257"/>'},
+ box:{n:'Коробка с сюрпризом',p:25,s:40000,a:'<rect x="20" y="42" width="60" height="48" rx="6" fill="#f0a21c"/><rect x="14" y="30" width="72" height="18" rx="5" fill="#ffc23d"/><path d="M50 30v60" stroke="#e23b52" stroke-width="12"/><path d="M50 30q-30-28-20 0q10 4 20 0q10 4 20 0q10-28-20 0" fill="#e23b52"/>'},
+ bouquet:{n:'Букет тюльпанов',p:50,s:20000,a:'<path d="M50 90L30 40M50 90V34M50 90l20-50" stroke="#35a35a" stroke-width="5"/><circle cx="30" cy="32" r="13" fill="#ff5d8f"/><circle cx="50" cy="22" r="14" fill="#ffc93c"/><circle cx="70" cy="32" r="13" fill="#c65bff"/>'},
+ ring:{n:'Кольцо с камнем',p:100,s:8000,a:'<circle cx="50" cy="62" r="28" fill="none" stroke="#f2c14e" stroke-width="10"/><path d="M36 26l8-12h12l8 12l-14 16z" fill="#6fdcff"/>'},
+ diamond:{n:'Бриллиант',p:100,s:4000,a:'<path d="M28 20h44l18 22l-40 46l-40-46z" fill="#45b8ff"/><path d="M10 42h80M28 20l22 68l22-68" stroke="#d6f4ff" stroke-width="2" fill="none"/>'},
  bear:{n:'Мишка Vigram',p:15,s:50000,a:'<g fill="#b9742e"><circle cx="27" cy="20" r="12"/><circle cx="73" cy="20" r="12"/><ellipse cx="50" cy="70" rx="24" ry="22"/><ellipse cx="24" cy="64" rx="9" ry="16" transform="rotate(35 24 64)"/><ellipse cx="76" cy="64" rx="9" ry="16" transform="rotate(-35 76 64)"/><circle cx="31" cy="87" r="12"/><circle cx="69" cy="87" r="12"/><ellipse cx="50" cy="35" rx="28" ry="25"/></g><g fill="#f4c77f"><ellipse cx="50" cy="43" rx="13" ry="10"/><ellipse cx="50" cy="73" rx="14" ry="14"/><circle cx="31" cy="88" r="6"/><circle cx="69" cy="88" r="6"/></g><g fill="#2a1608"><circle cx="39" cy="30" r="3.5"/><circle cx="61" cy="30" r="3.5"/><ellipse cx="50" cy="39" rx="4.5" ry="3"/></g><path d="M50 56l-13-6v12zM50 56l13-6v12z" fill="#8c52d9"/>'},
  rose:{n:'Роза',p:25,s:50000,a:grad('gr','#ff6b81','#c2113b')+'<path d="M50 52V92" stroke="#2e9e55" stroke-width="5"/><path d="M50 76q-20 2-24-14q20-2 24 14M50 70q18 0 22-15q-19-2-22 15" fill="#3cbf6a"/><path d="M26 26q12 6 24-16q12 22 24 16q4 32-24 32t-24-32z" fill="url(#gr)"/><path d="M36 30q14 18 28 0q-4 22-14 22t-14-22z" fill="#ff8fa0"/>'},
  cake:{n:'Тортик',p:50,s:25000,a:grad('gc','#ffb4d0','#f2619c')+'<rect x="18" y="48" width="64" height="38" rx="8" fill="url(#gc)"/><path d="M18 56q8 14 16 0t16 0t16 0t16 0v-8q0-8-8-8H26q-8 0-8 8z" fill="#fff3e0"/><rect x="46" y="20" width="8" height="22" rx="3" fill="#4fb3ff"/><path d="M50 4q9 11 0 16q-9-5 0-16" fill="#ffc53d"/><path d="M14 90h72" stroke="#cfd8e3" stroke-width="5" stroke-linecap="round"/>'},
@@ -32,7 +37,10 @@ const title = p => p.id === me.id ? 'Избранное' : p.name;
 const RAR = {common: 'Обычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный'};
 const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff','#3c1a78'], 'Изумруд': ['#3fd69a','#0b5641'], 'Рубин': ['#ff6f7d','#7a1029'], 'Оникс': ['#6b7280','#111318'], 'Янтарь': ['#ffc14d','#8a4b00']};
 const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
-const badge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
+const premium = p => p.premium_until && new Date(p.premium_until) > new Date();
+const PREM = '<svg class="prem" viewBox="0 0 24 24" role="img" aria-label="Premium"><path d="M12 1l9.500 5.500v11L12 23l-9.500-5.500v-11z" fill="#9b72e8"/><path d="M7 8l5 9 5-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const badge = p => (premium(p) ? PREM : '') + nftBadge(p);
+const nftBadge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
 function nftCard(g) {
   const c = CAT[g.type], [a, b] = BACK[g.backdrop] || BACK['Сапфир'];
   return `<span class="nft ${g.rarity}" style="--a:${a};--b:${b}"><span class="pattern">${`<i>${esc(g.symbol)}</i>`.repeat(12)}</span>${pic(g.type)}<b>${c.n}</b><small>#${g.num} · ${RAR[g.rarity]}</small></span>`;
@@ -53,6 +61,7 @@ const I = {
   bell: svg('<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>'), lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'), device: svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'), data: svg('<path d="M12 3a9 9 0 109 9h-9z"/>'), bolt: svg('<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>'), help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17v.5"/>'), brush: svg('<path d="M4 5h16v11H9l-5 4z"/>'), save: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'), out: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'), back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>')
 };
 const row = (act, color, icon, name, sub) => `<button class="set" data-act="${act}"><span class="sq" style="background:${color}">${I[icon]}</span><span class="grow"><div>${name}</div><div class="mut">${sub}</div></span></button>`;
+let reactChannel = null;
 let db, me = null, channel = null, mode = 'in';
 let S = {tab: 'chats', msgs: [], people: {}, peer: null, q: '', found: [], reply: null, edit: null, sel: null};
 
@@ -95,6 +104,8 @@ function auth() {
 function stop() {
   clearInterval(pinger);
   if (channel) db.removeChannel(channel);
+  if (reactChannel) db.removeChannel(reactChannel);
+  stopRecord(false); player.pause(); playing = null; reacts = []; links = {};
   channel = null; S = {tab: 'chats', msgs: [], people: {}, peer: null, q: '', found: [], reply: null, edit: null, sel: null};
   gifts = {}; stars = null; closeModal();
   auth();
@@ -106,6 +117,7 @@ async function start() {
   channel = db.channel('msgs-' + me.id)
     .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, onChange)
     .subscribe(status => { if (status === 'SUBSCRIBED') load(); });
+  reactChannel = db.channel('reacts-' + me.id).on('postgres_changes', {event: '*', schema: 'public', table: 'reactions'}, () => loadReactions()).subscribe();
   view(); chat(); await load(); view(); await wallet_refresh();
   presence();
 }
@@ -124,7 +136,9 @@ async function load() {
   await people([me.id, ...S.msgs.map(peerOf)]);
   gifts = {};
   await loadGifts([...S.msgs, ...Object.values(S.people).map(p => ({gift_id: p.worn}))]);
+  await loadMedia(S.msgs);
   list(); feed();
+  await loadReactions();
 }
 async function onChange(p) {
   if (!me) return;
@@ -132,6 +146,7 @@ async function onChange(p) {
   else {
     await people([peerOf(p.new)]);
     await loadGifts([p.new]);
+    await loadMedia([p.new]);
     upsert(p.new);
     if (p.eventType === 'INSERT') announce(p.new);
   }
@@ -156,6 +171,98 @@ function toast(text) {
   let el = document.getElementById('toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.append(el); }
   el.textContent = text; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3500);
+}
+
+/* ---------- photos, voice, reactions ---------- */
+let reacts = [], links = {}, rec = null, player = new Audio(), playing = null;
+const EMOJI = ['👍','❤️','🔥','😂','😮','🎉'];
+const needSql = e => /bucket|reactions|media|schema cache|does not exist|premium/i.test(e.message) ? 'Сначала выполните stage6.sql в Supabase' : e.message;
+async function loadMedia(rows) {
+  const need = rows.filter(m => m.media && !(links[m.media]?.at > Date.now() - 3000000)).map(m => m.media);
+  if (!need.length) return;
+  const {data} = await db.storage.from('media').createSignedUrls(need, 3600);
+  (data || []).forEach(x => { if (x.signedUrl) links[x.path] = {url: x.signedUrl, at: Date.now()}; });
+}
+async function loadReactions() {
+  const ids = S.msgs.slice(-300).map(m => m.id);
+  if (!ids.length) return;
+  const {data, error} = await db.from('reactions').select('*').in('message_id', ids);
+  if (!error) { reacts = data; feed(); }
+}
+async function react(mid, emoji) {
+  const mine = reacts.find(r => r.message_id === mid && r.user_id === me.id);
+  const res = mine?.emoji === emoji
+    ? await db.from('reactions').delete().eq('message_id', mid).eq('user_id', me.id)
+    : mine ? await db.from('reactions').update({emoji}).eq('message_id', mid).eq('user_id', me.id)
+    : await db.from('reactions').insert({message_id: mid, emoji});
+  if (res.error) return toast(needSql(res.error));
+  loadReactions();
+}
+const chips = m => {
+  const mine = reacts.find(r => r.message_id === m.id && r.user_id === me.id)?.emoji;
+  const list = EMOJI.map(e => [e, reacts.filter(r => r.message_id === m.id && r.emoji === e).length]).filter(x => x[1]);
+  return list.length ? `<span class="reacts">${list.map(([e, n]) => `<span class="react ${mine === e ? 'mine' : ''}" data-react="${e}">${e} ${n}</span>`).join('')}</span>` : '';
+};
+const clock = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+function content(m) {
+  if (m.media_type === 'image') return `<img class="photo" src="${esc(links[m.media]?.url || '')}" alt="Фото">`;
+  if (m.media_type === 'voice') return `<span class="voice"><span class="play" data-play="${esc(m.media)}">${playing === m.media ? '❚❚' : '▶'}</span><span class="bars">${'<i></i>'.repeat(22)}</span><span class="mut">${clock(m.duration || 0)}</span></span>`;
+  return `<span>${esc(m.body)}</span>`;
+}
+player.onended = () => { playing = null; feed(); };
+function togglePlay(path) {
+  if (playing === path) { player.pause(); playing = null; return feed(); }
+  if (!links[path]) return toast('Запись недоступна');
+  player.src = links[path].url; playing = path; feed();
+  player.play().catch(() => { playing = null; feed(); toast('Не удалось воспроизвести'); });
+}
+function viewPhoto(url) { const el = modal('Фото', `<img class="full" src="${esc(url)}" alt="Фото">`); el.classList.add('dark'); }
+async function sendMedia(peer, blob, type, ext, duration) {
+  const path = `${me.id}/${peer}/${Date.now()}.${ext}`;
+  toast('Отправка…');
+  const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0]});
+  if (up.error) return toast(needSql(up.error));
+  const {data, error} = await db.from('messages').insert({recipient: peer, body: type === 'image' ? '📷 Фото' : '🎤 Голосовое сообщение', media: path, media_type: type, duration}).select().single();
+  if (error) { db.storage.from('media').remove([path]); return toast(needSql(error)); }
+  await loadMedia([data]); upsert(data); document.getElementById('toast').hidden = true; feed(true); list();
+}
+function pickPhoto(file) {
+  const peer = S.peer, img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src); c.toBlob(b => sendMedia(peer, b, 'image', 'jpg'), 'image/jpeg', .8);
+  };
+  img.onerror = () => toast('Не удалось открыть фото');
+  img.src = URL.createObjectURL(file);
+}
+async function record() {
+  if (rec) return;
+  const r = rec = {peer: S.peer, chunks: []};
+  try { r.stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch (e) { rec = null; return toast('Нет доступа к микрофону. Разрешите его в настройках сайта.'); }
+  if (rec !== r) return r.stream.getTracks().forEach(t => t.stop());
+  r.mr = new MediaRecorder(r.stream, {audioBitsPerSecond: 32000});
+  r.mr.ondataavailable = e => r.chunks.push(e.data);
+  r.mr.start(); r.t0 = Date.now();
+  r.timer = setInterval(() => { const n = Math.floor((Date.now() - r.t0) / 1000), el = document.getElementById('rectime'); if (el) el.textContent = clock(n); if (n >= 120) stopRecord(true); }, 250);
+  const bar = document.createElement('div'); bar.id = 'recbar';
+  bar.innerHTML = '<span class="dot">●</span><b id="rectime">0:00</b><span class="grow mut">Идёт запись</span><button type="button" class="link red">Отмена</button><button type="button" class="btn send">➤</button>';
+  bar.querySelector('.link').onclick = () => stopRecord(false);
+  bar.querySelector('.send').onclick = () => stopRecord(true);
+  $('.chat').append(bar);
+}
+function stopRecord(send) {
+  const r = rec; if (!r) return;
+  rec = null; clearInterval(r.timer); document.getElementById('recbar')?.remove();
+  if (!r.mr) return;
+  r.mr.onstop = () => {
+    r.stream.getTracks().forEach(t => t.stop());
+    if (!send) return;
+    const type = r.mr.mimeType.split(';')[0] || 'audio/webm';
+    sendMedia(r.peer, new Blob(r.chunks, {type}), 'voice', type.split('/')[1], Math.max(1, Math.round((Date.now() - r.t0) / 1000)));
+  };
+  r.mr.stop();
 }
 
 /* ---------- windows: menu, profile, stars, gifts ---------- */
@@ -256,7 +363,13 @@ function accountWindow() {
 function privacyWindow() {
   const el = modal('Конфиденциальность', `<div class="cap">Новый пароль</div><input id="p1" type="password" minlength="8" autocomplete="new-password" placeholder="От 8 символов">
     <input id="p2" type="password" autocomplete="new-password" placeholder="Повторите пароль"><button class="btn" id="save">Сменить пароль</button>
+    <label class="row"><span class="grow">Показывать время последнего входа<div class="mut">Если выключить, вы тоже не увидите время других</div></span><input type="checkbox" id="seen" ${S.people[me.id].show_seen === false ? '' : 'checked'}></label>
     <div class="mut">Вашу переписку видите только вы и собеседник. Владелец видит ваш логин, время входа, тип устройства, число сообщений и подарков, а также сообщения, на которые подана жалоба. У него есть доступ к базе сервера: это не секретные чаты со сквозным шифрованием.</div>`);
+  el.querySelector('#seen').onchange = async e => {
+    const {error} = await db.from('profiles').update({show_seen: e.target.checked}).eq('id', me.id);
+    if (error) { e.target.checked = !e.target.checked; return toast(/show_seen|schema cache/.test(error.message) ? 'Сначала выполните stage7.sql' : error.message); }
+    S.people[me.id].show_seen = e.target.checked;
+  };
   el.querySelector('#save').onclick = async () => {
     const a = el.querySelector('#p1').value, b = el.querySelector('#p2').value;
     if (a.length < 8) return toast('Пароль короче 8 символов');
@@ -335,10 +448,16 @@ async function adminWindow(tab = 'users') {
     ? `<div class="grid2"><div class="group pad center-text"><div class="big">${data.length}</div><div class="mut">пользователей</div></div><div class="group pad center-text"><div class="big">${data.filter(online).length}</div><div class="mut">сейчас в сети</div></div></div>
       ${data.map(u => `<div class="group pad"><div class="row"><b class="grow cut">${esc(u.name)} <span class="mut">@${esc(u.username)}</span></b>${online(u) ? '<span class="plus">в сети</span>' : ''}</div>
         <div class="mut">Регистрация: ${when(u.joined)}<br>Был(а): ${when(u.last_seen)}<br>Устройство: ${esc(u.device || '—')}<br>Сообщений: ${u.sent} · Подарков: ${u.gifts}</div>
+        <div class="chips">${[[7,'7 дней'],[30,'30 дней'],[365,'Год'],[0,'Снять']].map(([d, t]) => `<button data-prem="${u.id}" data-days="${d}">${d ? '★ ' : ''}${t}</button>`).join('')}</div>
         ${u.id === me.id ? '' : `<button class="link ${u.banned ? '' : 'red'}" data-ban="${u.id}" data-state="${u.banned ? '' : '1'}">${u.banned ? 'Разблокировать' : 'Заблокировать'}</button>`}</div>`).join('')}`
     : data.map(r => `<div class="group pad"><div class="mut">@${esc(r.reporter)} жалуется на @${esc(r.author)} · ${when(r.created_at)}</div><div>${esc(r.body)}</div></div>`).join('') || '<p class="mut center-text">Жалоб нет</p>';
   const el = modal('Панель владельца', `<div class="chips">${[['users','Пользователи'],['reports','Жалобы']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>${body}`);
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => adminWindow(b.dataset.t));
+  el.querySelectorAll('[data-prem]').forEach(b => b.onclick = async () => {
+    const {error} = await db.rpc('admin_premium', {who: b.dataset.prem, days: +b.dataset.days});
+    if (error) return toast(needSql(error));
+    delete S.people[b.dataset.prem]; await people([b.dataset.prem]); view(); toast('Готово');
+  });
   el.querySelectorAll('[data-ban]').forEach(b => b.onclick = async () => {
     const {error} = await db.rpc('admin_ban', {who: b.dataset.ban, state: !!b.dataset.state});
     if (error) return fail(error);
@@ -357,7 +476,7 @@ function choosePeer() {
 function lookWindow() {
   const r = store('vigram.radius') || 17;
   const el = modal('Настройки чатов', `<div class="preview"><div class="msg end">Знаешь, который час?</div><div class="msg out end">В Токио утро 😎</div></div>
-    <div class="group pad"><div class="cap">Цветовая тема</div><div class="grid3">${[['dark','Чёрная','#000','#7b57c9'],['night','Ночная','#17212b','#2b5278'],['light','Светлая','#c3d6a6','#eeffde']].map(([k, n, a, b]) => `<button class="theme" data-skin="${k}" style="background:${a}"><i style="background:${b}"></i>${n}</button>`).join('')}</div></div>
+    <div class="group pad"><div class="cap">Цветовая тема</div><div class="grid3">${[['dark','Чёрная','#000','#7b57c9'],['night','Ночная','#17212b','#2b5278'],['light','Светлая','#c3d6a6','#eeffde'],['blue','Океан','#0b1b2e','#2668c5'],['rose','Розовая','#f6d5e0','#ffc2d4'],['forest','Лесная','#0f1f17','#2f7d54']].map(([k, n, a, b]) => `<button class="theme" data-skin="${k}" style="background:${a}"><i style="background:${b}"></i>${n}</button>`).join('')}</div></div>
     <div class="group pad"><div class="cap">Углы блоков с сообщениями: <b id="rv">${r}</b></div><input type="range" id="radius" min="4" max="20" value="${r}"></div>`);
   el.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => { document.documentElement.dataset.skin = b.dataset.skin; store('vigram.look', b.dataset.skin); });
   el.querySelector('#radius').oninput = e => { document.documentElement.style.setProperty('--r', e.target.value + 'px'); store('vigram.radius', e.target.value); el.querySelector('#rv').textContent = e.target.value; };
@@ -446,21 +565,35 @@ async function profile(id) {
   el.querySelector('[data-shop]').onclick = () => shop(id);
   showGifts(id, el.querySelector('#theirs'));
 }
+const sparkles = () => { let r = 7; const n = () => (r = r * 16807 % 2147483647) / 2147483647;
+  return Array.from({length: 46}, (_, i) => { const side = i % 2 ? 1 : -1, x = 50 + side * (15 + n() * 31), y = 4 + n() * 88;
+    return `<i style="left:${x}%;top:${y}%;font-size:${7 + n() * 14}px;color:hsl(${18 + n() * 28} 92% 58%);animation-delay:${-n() * 3}s">${i % 3 ? '✦' : '★'}</i>`; }).join(''); };
 async function shop(peer) {
   await wallet_refresh(); if (stars === null) return;
   const {data, error} = await db.from('gift_types').select('*');
   if (error) return fail(error);
   const types = Object.fromEntries(data.map(t => [t.type, t]));
-  const f = shop.filter || 'all';
-  const keys = Object.keys(CAT).filter(k => types[k] && (f === 'all' || (f === 'cheap' ? types[k].price <= 150 : types[k].supply <= 5000)));
-  const el = modal('Отправить подарок', `<div class="center-text"><div class="mut">${peer === me.id ? 'Подарок себе' : 'Для: ' + esc(S.people[peer]?.name || '')}</div><b class="gold-text">Баланс: ⭐ ${stars}</b></div>
-    <div class="chips">${[['all','Все подарки'],['cheap','До 150 ⭐'],['rare','Редкие']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
-    <div class="grid3">${keys.map(k => `<button class="tile offer bg-${k}" data-k="${k}">${types[k].supply <= 5000 ? '<em>редкий</em>' : ''}${pic(k)}<div class="cut">${CAT[k].n}</div><span class="price">⭐ ${types[k].price}</span><div class="mut">ост. ${types[k].supply - types[k].sold}</div></button>`).join('')}</div>`);
-  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { shop.filter = b.dataset.f; shop(peer); });
+  const mine = shop.tab === 'nft';
+  const keys = ['bear','sweetheart','box','rose','cake','bouquet','rocket','cup','ring','diamond','racket','orb','cap','frog','heart'].filter(k => types[k] && CAT[k]);
+  let owned = [];
+  if (mine) owned = ((await db.from('gifts').select('*').eq('owner', me.id).order('id', {ascending: false})).data || []).filter(g => g.num);
+  const who = S.people[peer] || S.people[me.id];
+  const el = modal('', `<div class="shop-head"><div class="sparks">${sparkles()}</div>${avatar(who, true)}</div>
+    <h2 class="center-text">Купить подарок</h2>
+    <p class="center-text lead">${peer === me.id ? 'Подарок себе.' : 'Для: ' + esc(who.name) + '.'} Подарок появится в профиле.</p>
+    <p class="center-text lead">Подарок можно превратить в коллекционный и затем подарить другому пользователю.</p>
+    <div class="seg">${[['all','Все'],['nft','Коллекционные']].map(([k, t]) => `<button class="${mine === (k === 'nft') ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+    <div class="grid3 shop">${mine ? owned.map(g => `<button class="tile offer" data-g="${g.id}">${nftCard(g)}</button>`).join('')
+      : keys.map(k => `<button class="tile offer" data-k="${k}">${types[k].supply <= 8000 ? '<em>редкий</em>' : ''}${pic(k)}<span class="price">⭐ ${types[k].price}</span></button>`).join('')}</div>
+    ${mine && !owned.length ? '<p class="center-text mut">Пока нет коллекционных подарков. Купите подарок себе и нажмите «Улучшить» в профиле.</p>' : ''}`);
+  el.classList.add('store');
+  el.querySelector('.bar').insertAdjacentHTML('beforeend', `<span class="balance">⭐ ${stars}</span>`);
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { shop.tab = b.dataset.f; shop(peer); });
+  el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => giftView(+b.dataset.g));
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => confirmGift(peer, b.dataset.k, types[b.dataset.k].price));
 }
 function confirmGift(peer, kind, price) {
-  const el = modal(CAT[kind].n, `<div class="gift stage">${pic(kind)}</div><input maxlength="200" placeholder="Подпись к подарку"><button class="btn gold" ${stars < price ? 'disabled' : ''}>${stars < price ? 'Не хватает звёзд' : 'Отправить за ' + price + ' ⭐'}</button>`);
+  const el = modal(CAT[kind].n, `<div class="center-text mut">⭐ ${price}</div><div class="gift stage">${pic(kind)}</div><input maxlength="200" placeholder="Подпись к подарку"><button class="btn gold" ${stars < price ? 'disabled' : ''}>${stars < price ? 'Не хватает звёзд' : 'Отправить за ' + price + ' ⭐'}</button>`);
   const btn = el.querySelector('.btn.gold');
   btn.onclick = async () => {
     btn.disabled = true;
@@ -495,16 +628,32 @@ function list() {
   el.querySelectorAll('.item[data-id]').forEach(b => b.oncontextmenu = e => { e.preventDefault(); chatMenu(b.dataset.id); });
   el.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => { S.peer = b.dataset.id; S.reply = S.edit = S.sel = null; chat(); list(); });
 }
+async function showStatus() {
+  const id = S.peer;
+  if (!id || id === me?.id || document.hidden) return;
+  const {data, error} = await db.rpc('seen', {who: id});
+  const el = document.querySelector('.chat .status');
+  if (error || !data || !el || S.peer !== id) return;
+  const d = new Date(data), on = Date.now() - d < 150000;
+  el.textContent = on ? 'в сети' : d.toDateString() === new Date().toDateString() ? `был(а) сегодня в ${hm(data)}` : `был(а) ${day(data)} в ${hm(data)}`;
+  el.classList.toggle('online', on);
+}
+setInterval(() => { if (me) showStatus(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (me && !document.hidden) db.rpc('ping', {dev: deviceName()}).then(showStatus); });
 function chat() {
   const el = $('.chat'), p = S.people[S.peer];
   $('.app').classList.toggle('open', !!p);
   if (!p) { el.innerHTML = '<div class="center mut">Выберите чат</div>'; return; }
-  el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}${badge(p)}</b><div class="mut">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
-    <div class="feed"></div><div id="extra"></div><form class="compose"><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><button class="btn send" aria-label="Отправить">➤</button></form>`;
+  el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}${badge(p)}</b><div class="mut status">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
+    <div class="feed"></div><div id="extra"></div><form class="compose"><label class="ib clip" aria-label="Фото">📎<input type="file" accept="image/*" hidden></label><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><button class="btn send" aria-label="Отправить">🎤</button></form>`;
   $('.back').onclick = () => { S.peer = null; chat(); list(); };
+  showStatus();
   $('.who').onclick = () => profile(S.peer);
   $('.gift-btn').onclick = () => shop(S.peer);
-  $('form').onsubmit = send;
+  $('form').onsubmit = e => { if (!$('textarea').value.trim()) { e.preventDefault(); return record(); } send(e); };
+  $('textarea').oninput = e => $('.send').textContent = e.target.value.trim() ? '➤' : '🎤';
+  $('.clip input').onchange = e => { if (e.target.files[0]) pickPhoto(e.target.files[0]); e.target.value = ''; };
+  stopRecord(false);
   $('textarea').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } };
   feed(true);
 }
@@ -519,10 +668,16 @@ function feed(down) {
     const next = msgs[i + 1], end = !next || next.sender !== m.sender || day(next.created_at) !== d;
     const g = m.gift_id && gifts[m.gift_id], c = g && CAT[g.type];
     if (c) return sep + `<div class="service" data-gift="${g.id}" data-id="${m.id}"><div class="mut">${out ? 'Вы отправили подарок' : esc(S.people[m.sender]?.name || '') + ' дарит вам подарок'}</div>${art(g)}${m.body !== '🎁 Подарок' ? `<p>${esc(m.body)}</p>` : ''}<span class="view-btn">Посмотреть</span><div class="mut">${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</div></div>`;
-    return sep + `<button class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}<span>${esc(m.body)}</span><span class="meta">${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</span>${end ? tail : ''}</button>`;
+    return sep + `<div role="button" tabindex="0" class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}${content(m)}${chips(m)}<span class="meta">${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</span>${end ? tail : ''}</div>`;
   }).join('');
   el.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => giftView(+b.dataset.gift, +b.dataset.id));
-  el.querySelectorAll('.msg').forEach(b => b.onclick = () => { S.sel = +b.dataset.id; extra(); });
+  el.querySelectorAll('.msg').forEach(b => b.onclick = e => {
+    const chip = e.target.closest('[data-react]'), play = e.target.closest('[data-play]');
+    if (chip) return react(+b.dataset.id, chip.dataset.react);
+    if (play) return togglePlay(play.dataset.play);
+    if (e.target.matches('.photo') && S.sel !== +b.dataset.id) { S.sel = +b.dataset.id; extra(); return viewPhoto(e.target.src); }
+    S.sel = +b.dataset.id; extra();
+  });
   if (stick) el.scrollTop = el.scrollHeight;
   if (!document.hidden && msgs.some(m => m.recipient === me.id && !m.read_at)) db.rpc('mark_read', {peer: S.peer}).then(({error}) => {
     if (error) return;
@@ -534,14 +689,16 @@ function extra() {
   if (!m) { el.innerHTML = ''; return; }
   const out = m.sender === me.id;
   el.innerHTML = S.sel
-    ? `<div class="menu"><button data-a="reply">Ответить</button><button data-a="copy">Копировать</button>${out ? '' : '<button data-a="report">Пожаловаться</button>'}${out ? '<button data-a="edit">Изменить</button><button data-a="del" style="color:#e53935">Удалить</button>' : ''}<button data-a="close">Закрыть</button></div>`
+    ? `<div class="menu"><div class="emojis">${EMOJI.map(e => `<button data-e="${e}">${e}</button>`).join('')}</div><button data-a="reply">Ответить</button><button data-a="copy">Копировать</button>${out ? '' : '<button data-a="report">Пожаловаться</button>'}${out && !m.media ? '<button data-a="edit">Изменить</button>' : ''}${out ? '<button data-a="del" style="color:#e53935">Удалить</button>' : ''}<button data-a="close">Закрыть</button></div>`
     : `<div class="ctx"><div class="grow cut mut">${S.edit ? 'Редактирование' : 'Ответ'}: ${esc(m.body)}</div><button data-a="close">✕</button></div>`;
   el.querySelectorAll('button').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
+    if (b.dataset.e) { S.sel = null; extra(); return react(m.id, b.dataset.e); }
     if (a === 'del') {
       if (!confirm('Удалить сообщение у обоих?')) return;
       const {error} = await db.from('messages').delete().eq('id', m.id);
       if (error) return fail(error);
+      if (m.media) db.storage.from('media').remove([m.media]);
       S.msgs = S.msgs.filter(x => x.id !== m.id); feed(); list();
     }
     if (a === 'report' && confirm('Отправить это сообщение владельцу как жалобу?')) {
@@ -569,7 +726,7 @@ async function send(e) {
   sending = false;
   if (error) return fail(error);
   upsert(data);
-  if (S.peer === peer) { box.value = ''; S.edit = S.reply = S.sel = null; extra(); feed(true); }
+  if (S.peer === peer) { box.value = ''; $('.send').textContent = '🎤'; S.edit = S.reply = S.sel = null; extra(); feed(true); }
   if (S.q) { S.q = ''; const box = $('#search'); if (box) box.value = ''; }
   list();
 }

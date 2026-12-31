@@ -59,6 +59,22 @@ const Gifts3D = (() => {
     return {p: buf(pos, Float32Array, gl.ARRAY_BUFFER), n: buf(nor, Float32Array, gl.ARRAY_BUFFER), i: buf(idx, Uint16Array, gl.ELEMENT_ARRAY_BUFFER), len: idx.length};
   })();
 
+  const brilliant = (() => { // огранка бриллианта: каждая грань плоская
+    const n = 10, at = (i, r, y, o = 0) => [r*cos((i+o)/n*PI*2), y, r*sin((i+o)/n*PI*2)];
+    const pos = [], nor = [], idx = [];
+    const tri = (a, b, c) => { const x = b.map((t,k) => t-a[k]), y = c.map((t,k) => t-a[k]);
+      let q = [x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2], x[0]*y[1]-x[1]*y[0]]; const l = Math.hypot(...q) || 1;
+      const out = q[0]*(a[0]+b[0]+c[0]) + q[1]*(a[1]+b[1]+c[1]) + q[2]*(a[2]+b[2]+c[2]) < 0 ? -1 : 1;
+      q = q.map(t => t/l*out); for (const p of [a,b,c]) { idx.push(pos.length/3); pos.push(...p); nor.push(...q); } };
+    for (let i = 0; i < n; i++) {
+      tri([0,.55,0], at(i,.55,.55), at(i+1,.55,.55));
+      tri(at(i,.55,.55), at(i,1,.15,.5), at(i+1,.55,.55)); tri(at(i,.55,.55), at(i,1,.15,-.5), at(i,1,.15,.5));
+      tri(at(i,1,.15,-.5), at(i,1,.15,.5), [0,-.85,0]);
+    }
+    const buf = (d, T, t) => { const x = gl.createBuffer(); gl.bindBuffer(t, x); gl.bufferData(t, new T(d), gl.STATIC_DRAW); return x; };
+    return {p: buf(pos, Float32Array, gl.ARRAY_BUFFER), n: buf(nor, Float32Array, gl.ARRAY_BUFFER), i: buf(idx, Uint16Array, gl.ELEMENT_ARRAY_BUFFER), len: idx.length};
+  })();
+
   /* ---- матрицы ---- */
   const mul = (a, b) => { const r = new Array(16); for (let c = 0; c < 4; c++) for (let w = 0; w < 4; w++) r[c*4+w] = a[w]*b[c*4] + a[4+w]*b[c*4+1] + a[8+w]*b[c*4+2] + a[12+w]*b[c*4+3]; return r; };
   const T = (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1];
@@ -91,6 +107,52 @@ const Gifts3D = (() => {
 
   /* ---- модели; t — время, w — всплеск после касания (1 → 0) ---- */
   const MODELS = {
+    sweetheart(t, w) {
+      const k = 1 + sin(t*2.6)*.025 + w*.1, m = chain(Ry(sin(t*.9)*.45 + w*TAU), Sc(k,k,k));
+      draw(gemHeart === heart ? gemHeart : heart, '#f23a63', [0,0,0], .72, {parent: m, shine: 1});
+      draw(box, '#ffc531', [0,-.08,0], [.66,.065,.3], {parent: m, shine: .8, r: [0,0,.42]});
+      const b = chain(m, T(-.18,-.15,.4), Rz(.42), Sc(1.4,1.4,1.4));
+      for (const s of [-1,1]) {
+        draw(ball, '#ffd447', [s*.19,.02,0], [.2,.12,.07], {parent: b, shine: .9, r: [0,0,s*.35]});
+        draw(ball, '#ffc531', [s*.11,-.2,0], [.065,.19,.05], {parent: b, shine: .8, r: [0,0,s*.55]});
+      }
+      draw(ball, '#ffb51f', [0,0,.05], .085, {parent: b, shine: 1});
+      for (let i = 0; i < 4; i++) star([cos(i*2.4)*.68, sin(i*1.9)*.55+.1, .5], .11*max(0, sin(t*2.8+i*1.8)), '#ffffff');
+    },
+    box(t, w) {
+      const m = chain(Ry(t*.7), Rz(sin(t*9)*.03*max(0, sin(t*1.4)))), o = {parent: m, shine: .3}, lift = w*sin(w*PI)*.4;
+      draw(box, '#f2a31d', [0,-.3,0], [.5,.4,.5], o);
+      draw(box, '#ffc43e', [0,.17+lift,0], [.57,.11,.57], o);
+      for (const r of [0, PI/2]) { draw(box, '#e53750', [0,-.3,0], [.11,.405,.51], {parent: m, shine: .5, r: [0,r,0]});
+        draw(box, '#e53750', [0,.17+lift,0], [.115,.116,.578], {parent: m, shine: .5, r: [0,r,0]}); }
+      for (const s of [-1,1]) draw(ring, '#ff4d68', [s*.19,.4+lift,0], [.19,.13,.6], {parent: m, shine: .7, r: [0,0,s*.45]});
+      draw(ball, '#e53750', [0,.32+lift,0], .1, o);
+    },
+    bouquet(t, w) {
+      const m = Rz(sin(t*1.6)*.06), o = {parent: m};
+      [['#ff5d8f',-.38,.3,.1], ['#ffc93c',0,.52,0], ['#c65bff',.38,.3,.05], ['#ff6a4d',-.18,.22,.3], ['#ff8fc0',.2,.2,.3]].forEach(([col, x, y, z], i) => {
+        const len = Math.hypot(x, y+.6);
+        draw(cyl, '#35a35a', [x/2,(y-.6)/2,z/2], [.028,len/2,.028], {parent: m, r: [0,0,-Math.atan2(x, y+.6)]});
+        const h = chain(m, T(x,y,z), Rz(-x*.6 + sin(t*2+i)*.08));
+        draw(cup, col, [0,.02,0], [.095,.13+w*.02,.095], {parent: h, shine: .4});
+        for (let k = 0; k < 3; k++) { const a = k/3*TAU + i; draw(ball, col, [cos(a)*.1,.13,sin(a)*.1], [.065,.13,.065], {parent: h, shine: .4}); }
+      });
+      for (const s of [-1,1]) draw(ball, '#3fbf68', [s*.25,-.22,.12], [.09,.33,.04], {parent: m, r: [0,0,-s*.6]});
+      draw(cone, '#f3ead8', [0,-.48,.06], [.27,.38,.27], {parent: m, r: [PI,0,0]});
+      for (const s of [-1,1]) draw(ball, '#8e56e0', [s*.12,-.45,.3], [.13,.075,.05], {parent: m, r: [0,0,s*.4]});
+    },
+    ring(t, w) {
+      const m = chain(Rx(.25), Ry(t*.9 + w*TAU));
+      draw(ring, '#f4c04a', [0,-.2,0], [.5,.5,.9], {parent: m, shine: 1.1});
+      draw(cup, '#f4c04a', [0,.33,0], [.13,.09,.13], {parent: m, shine: 1});
+      draw(brilliant, '#7fe0ff', [0,.55,0], .25 + w*.05, {parent: m, shine: 1.2});
+      for (let i = 0; i < 3; i++) star([[-.3,.35,.05][i], [.7,.55,.9][i], .3], .12*max(0, sin(t*3+i*2)), '#ffffff');
+    },
+    diamond(t, w) {
+      const m = chain(T(0,.08,0), Rx(.22), Ry(t*.8 + w*TAU));
+      draw(brilliant, '#41b6ff', [0,0,0], .75, {parent: m, shine: 1.2});
+      for (let i = 0; i < 5; i++) star([cos(i*2.5)*.72, sin(i*1.9)*.55+.1, .5], .13*max(0, sin(t*2.6+i*1.7)), '#ffffff');
+    },
     bear(t, w) {
       const F = '#b87230', L = '#f6cd8e', D = '#22110a', fur = {fur: 1, shine: .05}, br = 1 + sin(t*2.4)*.015;
       draw(ball, F, [0,-.36,0], [.42,.43*br,.34], fur); draw(ball, L, [0,-.38,.21], [.27,.29,.17], fur);
@@ -107,6 +169,10 @@ const Gifts3D = (() => {
         draw(ball, '#8e56e0', [s*.11,-.01,.34], [.12,.072,.05], {r: [0,0,s*.35]});
       }
       draw(ball, '#a776f0', [0,-.01,.37], .055);
+      const tip = sin(t*2.2)*.05; // новогодняя шапка
+      draw(cone, '#e3263f', [.05,.87,0], [.29,.19,.29], {shine: .25, r: [0,0,-.32]});
+      draw(ball, '#ffffff', [-.01,.7,.02], [.34,.075,.32], {fur: 1, shine: .1, r: [0,0,-.12]});
+      draw(ball, '#ffffff', [.13+tip,1.06,0], .085, {fur: 1, shine: .1});
     },
     rose(t, w) {
       const sway = Rz(sin(t*1.5)*.07), o = {parent: sway}, open = .5 + sin(t*1.2)*.08 + w*.45;

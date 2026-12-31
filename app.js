@@ -39,7 +39,7 @@ const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff
 const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
 const premium = p => p.premium_until && new Date(p.premium_until) > new Date();
 const PREM = '<svg class="prem" viewBox="0 0 24 24" role="img" aria-label="Premium"><path d="M12 1l9.500 5.500v11L12 23l-9.500-5.500v-11z" fill="#9b72e8"/><path d="M7 8l5 9 5-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const badge = p => (premium(p) ? PREM : '') + nftBadge(p);
+const badge = p => premium(p) ? PREM : nftBadge(p);
 const nftBadge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
 function nftCard(g) {
   const c = CAT[g.type], [a, b] = BACK[g.backdrop] || BACK['Сапфир'];
@@ -60,6 +60,30 @@ const I = {
   star: svg('<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2-5.6 3.2 1.3-6.2L3 9.500l6.300-.7z"/>'), gift: svg('<path d="M4 9h16v4H4zM6 13v8h12v-8M12 9v12M12 9C9 3 4 6 8 9M12 9c3-6 8-3 4 0"/>'),
   bell: svg('<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>'), lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'), device: svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'), data: svg('<path d="M12 3a9 9 0 109 9h-9z"/>'), bolt: svg('<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>'), help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17v.5"/>'), brush: svg('<path d="M4 5h16v11H9l-5 4z"/>'), save: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'), out: svg('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'), back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>')
 };
+/* новые залитые значки меню */
+const solid = d => `<svg class="ico solid" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">${d}</svg>`;
+Object.assign(I, {
+  chats: solid('<path d="M10 3c4.700 0 8.500 3 8.500 6.800s-3.800 6.800-8.500 6.800c-.9 0-1.800-.1-2.600-.3L3 18.500l1.300-3.6C2.300 13.600 1.500 11.800 1.500 9.800 1.500 6 5.300 3 10 3z"/><path d="M20 10.500c1.600 1.100 2.500 2.700 2.500 4.400 0 1.500-.7 2.900-1.900 3.900l1 2.9-3.6-1.700c-.6.100-1.200.2-1.900.2-2 0-3.800-.6-5-1.600 5.200-.3 9.300-3.700 8.900-8.100z"/>'),
+  contacts: solid('<circle cx="9" cy="7.500" r="4.500"/><path d="M1 20c0-4.500 3.600-6.500 8-6.500s8 2 8 6.500q0 1-1 1H2q-1 0-1-1z"/><circle cx="17.500" cy="9" r="3"/><path d="M18 14c3 .3 5 2 5 5q0 1-1 1h-3.500c0-2.500-.8-4.500-2.500-5.700z"/>'),
+  gear: solid('<path d="M10 2h4l.6 2.6 1.6.7 2.300-1.4 2.8 2.800-1.400 2.3.7 1.6L23 11v4l-2.400.6-.7 1.6 1.400 2.300-2.8 2.8-2.300-1.400-1.6.7L14 24h-4l-.6-2.4-1.600-.7-2.3 1.4-2.800-2.8 1.4-2.3-.7-1.6L1 15v-4l2.400-.4.7-1.6-1.400-2.300 2.800-2.8 2.300 1.4 1.600-.7zM12 9a4 4 0 100 8 4 4 0 000-8z" transform="translate(0 -1)"/>'),
+  user: solid('<path d="M12 1.500a10.500 10.500 0 100 21 10.500 10.500 0 000-21zm0 4a3.800 3.800 0 110 7.600 3.800 3.800 0 010-7.600zm0 15a8.500 8.500 0 01-6.3-2.800c1.300-2.200 3.600-3.200 6.300-3.2s5 1 6.300 3.200a8.500 8.500 0 01-6.300 2.800z"/>'),
+  star: solid('<path d="M12 2q.8 0 1.200.9l2.300 4.900 5.300.7q1.800.4.600 1.800l-3.900 3.700 1 5.300q.2 1.800-1.5 1.100L12 17.800l-5 2.600q-1.700.7-1.500-1.100l1-5.300L2.600 10.300q-1.200-1.4.6-1.800l5.3-.7 2.3-4.9q.4-.9 1.200-.9z"/>'),
+  gift: solid('<path d="M7.500 2C9.500 2 11 3.600 12 5.500 13 3.600 14.500 2 16.500 2a2.800 2.800 0 012 5H21q1 0 1 1v3H13V7h-2v4H2V8q0-1 1-1h2.500a2.800 2.800 0 012-5zm0 2a1 1 0 000 2.500H10C9.300 5 8.500 4 7.500 4zm9 0c-1 0-1.800 1-2.500 2.500h2.500a1.200 1.200 0 000-2.500zM3 13h8v9H5q-2 0-2-2zm10 0h8v7q0 2-2 2h-6z"/>'),
+  bell: solid('<path d="M12 2a7 7 0 017 7v5l2 3q.5 1.500-1 1.5H4q-1.500 0-1-1.5l2-3V9a7 7 0 017-7zm-3 18h6a3 3 0 01-6 0z"/>'),
+  lock: solid('<path d="M12 2a5 5 0 015 5v3h1q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2h1V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v3h6V7a3 3 0 00-3-3zm0 9.500a2 2 0 00-1 3.700V19h2v-1.800a2 2 0 00-1-3.700z"/>'),
+  device: solid('<path d="M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2zM8 19h8v2H8z"/>'),
+  data: solid('<path d="M10 3v11h11a10 10 0 11-11-11zM13 2a9 9 0 019 9h-9z"/>'),
+  bolt: solid('<path d="M13.500 1L4 13.500q-.5 1 .5 1H11l-1.500 8.500L20 10q.5-1-.5-1H13z"/>')
+});
+/* каждый ⭐ в интерфейсе заменяется живой звездой (не трогаем текст пользователей) */
+function starify(node) {
+  if (node.nodeType === 1) { const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), found = []; while (w.nextNode()) found.push(w.currentNode); return found.forEach(starify); }
+  if (node.nodeType !== 3 || !node.data.includes('⭐') || !node.parentElement || node.parentElement.closest('.msg>span:not(.meta), textarea, input, .cut')) return;
+  const parts = node.data.split('⭐'), frag = document.createDocumentFragment();
+  parts.forEach((t, i) => { if (i) { const s = document.createElement('i'); s.className = 'st'; s.setAttribute('aria-label', 'звёзд'); frag.append(s); } frag.append(t); });
+  node.replaceWith(frag);
+}
+new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? starify(m.target) : m.addedNodes.forEach(starify))).observe(document.body, {childList: true, subtree: true, characterData: true});
 const row = (act, color, icon, name, sub) => `<button class="set" data-act="${act}"><span class="sq" style="background:${color}">${I[icon]}</span><span class="grow"><div>${name}</div><div class="mut">${sub}</div></span></button>`;
 let reactChannel = null;
 let db, me = null, channel = null, mode = 'in';
@@ -247,7 +271,7 @@ async function record() {
   r.mr.start(); r.t0 = Date.now();
   r.timer = setInterval(() => { const n = Math.floor((Date.now() - r.t0) / 1000), el = document.getElementById('rectime'); if (el) el.textContent = clock(n); if (n >= 120) stopRecord(true); }, 250);
   const bar = document.createElement('div'); bar.id = 'recbar';
-  bar.innerHTML = '<span class="dot">●</span><b id="rectime">0:00</b><span class="grow mut">Идёт запись</span><button type="button" class="link red">Отмена</button><button type="button" class="btn send">➤</button>';
+  bar.innerHTML = '<span class="dot">●</span><b id="rectime">0:00</b><span class="grow mut">Идёт запись</span><button type="button" class="link red">Отмена</button><button type="button" class="btn send">${IC.plane}</button>';
   bar.querySelector('.link').onclick = () => stopRecord(false);
   bar.querySelector('.send').onclick = () => stopRecord(true);
   $('.chat').append(bar);
@@ -491,7 +515,7 @@ async function starsWindow() {
   const {data} = await db.from('tx').select('*').order('id', {ascending: false}).limit(30);
   const tab = starsWindow.tab || 'all';
   const rows = (data || []).filter(t => tab === 'all' || (tab === 'in') === (t.amount > 0));
-  const el = modal('Звёзды Vigram', `<div class="bigstar">★</div><h2 class="center-text">Звёзды Vigram</h2><div class="mut center-text">Игровая валюта для подарков. Настоящие деньги не списываются.</div>
+  const el = modal('Звёзды Vigram', `<div class="bigstar"><i class="st"></i></div><h2 class="center-text">Звёзды Vigram</h2><div class="mut center-text">Игровая валюта для подарков. Настоящие деньги не списываются.</div>
     <div class="group pad center-text"><div class="big">⭐ ${stars}</div><div class="mut">Ваш баланс</div><div class="cap">Пополнить</div><div class="grid2">${[100,500,2500,10000].map(n => `<button class="btn" data-n="${n}">+ ${n} ⭐</button>`).join('')}</div></div>
     <div class="chips">${[['all','Все операции'],['in','Зачисления'],['outg','Списания']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
     <div class="group pad">${rows.map(t => `<div class="row line"><span class="grow">${esc(t.title)}<div class="mut">${day(t.created_at)}, ${hm(t.created_at)}</div></span><b class="${t.amount > 0 ? 'plus' : 'minus'}">${t.amount > 0 ? '+' : ''}${t.amount} ⭐</b></div>`).join('') || '<div class="mut center-text">Пока пусто</div>'}</div>`);
@@ -640,18 +664,27 @@ async function showStatus() {
 }
 setInterval(() => { if (me) showStatus(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (me && !document.hidden) db.rpc('ping', {dev: deviceName()}).then(showStatus); });
+const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  smile: line('<path d="M12 3a9 9 0 109 9c-5 0-9-4-9-9z"/><path d="M12 3c5 .5 8.500 4 9 9M8.500 10v.500M7.500 14.500c2 2.500 5.500 2.500 7.500.5"/>'),
+  clip: line('<path d="M17 7v10a5 5 0 01-10 0V6.500a3.500 3.500 0 017 0V16.500a2 2 0 01-4 0V8"/>').replace('<svg ', '<svg style="transform:rotate(35deg)" '),
+  mic: '<svg class="mic" viewBox="0 0 24 24" fill="currentColor"><rect x="8.500" y="2" width="7" height="12.500" rx="3.500"/><path d="M5 11a7 7 0 0014 0M12 18v3.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  plane: '<svg class="plane" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.500q-.3-1.500 1.200-1L21 11q1.500 1 0 2L4.200 20.500q-1.500.5-1.200-1L4.800 14 14 12 4.800 10z"/></svg>'
+};
 function chat() {
   const el = $('.chat'), p = S.people[S.peer];
   $('.app').classList.toggle('open', !!p);
   if (!p) { el.innerHTML = '<div class="center mut">Выберите чат</div>'; return; }
   el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}${badge(p)}</b><div class="mut status">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
-    <div class="feed"></div><div id="extra"></div><form class="compose"><label class="ib clip" aria-label="Фото">📎<input type="file" accept="image/*" hidden></label><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><button class="btn send" aria-label="Отправить">🎤</button></form>`;
+    <div class="feed"></div><div id="extra"></div><form class="compose"><div class="pill"><button type="button" class="ci smile" aria-label="Смайлики">${IC.smile}</button><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><label class="ci clip" aria-label="Фото">${IC.clip}<input type="file" accept="image/*" hidden></label></div><button class="btn send" aria-label="Отправить">${IC.mic}${IC.plane}</button><div class="picker" hidden>${'😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😢 😭 😡 👍 👎 👏 🙏 🤝 💪 🔥 ❤️ 💔 🎉 🎁 ✨ 🎄 ☃️ 🚗 ⚽ 🍕 ☕ 👀 💯'.split(' ').map(e => `<button type="button">${e}</button>`).join('')}</div></form>`;
   $('.back').onclick = () => { S.peer = null; chat(); list(); };
   showStatus();
   $('.who').onclick = () => profile(S.peer);
   $('.gift-btn').onclick = () => shop(S.peer);
   $('form').onsubmit = e => { if (!$('textarea').value.trim()) { e.preventDefault(); return record(); } send(e); };
-  $('textarea').oninput = e => $('.send').textContent = e.target.value.trim() ? '➤' : '🎤';
+  $('.smile').onclick = () => { $('.picker').hidden = !$('.picker').hidden; };
+  $('.picker').onclick = e => { if (e.target.tagName !== 'BUTTON') return; const t = $('textarea'); t.setRangeText(e.target.textContent, t.selectionStart, t.selectionEnd, 'end'); };
+  $('textarea').onfocus = () => { $('.picker').hidden = true; };
   $('.clip input').onchange = e => { if (e.target.files[0]) pickPhoto(e.target.files[0]); e.target.value = ''; };
   stopRecord(false);
   $('textarea').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } };
@@ -726,7 +759,7 @@ async function send(e) {
   sending = false;
   if (error) return fail(error);
   upsert(data);
-  if (S.peer === peer) { box.value = ''; $('.send').textContent = '🎤'; S.edit = S.reply = S.sel = null; extra(); feed(true); }
+  if (S.peer === peer) { box.value = ''; S.edit = S.reply = S.sel = null; extra(); feed(true); }
   if (S.q) { S.q = ''; const box = $('#search'); if (box) box.value = ''; }
   list();
 }

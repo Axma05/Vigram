@@ -204,7 +204,7 @@ function toast(text) {
 let reacts = [], links = {}, rec = null, player = new Audio(), playing = null;
 const EMOJI = ['🤣','❤️','👍','👎','🔥','🥰','👏','😂','😮','🎉'];
 let hidden = new Set();
-const needSql = e => /forward_message|pin_message|hidden|emoji_check/.test(e.message) ? 'Сначала выполните stage8.sql в Supabase' : /bucket|reactions|media|schema cache|does not exist|premium/i.test(e.message) ? 'Сначала выполните stage6.sql в Supabase' : e.message;
+const needSql = e => /media_type_check|blocks|status|mime|maximum allowed size|exceeded/.test(e.message) ? 'Сначала выполните stage9.sql в Supabase' : /forward_message|pin_message|hidden|emoji_check/.test(e.message) ? 'Сначала выполните stage8.sql в Supabase' : /bucket|reactions|media|schema cache|does not exist|premium/i.test(e.message) ? 'Сначала выполните stage6.sql в Supabase' : e.message;
 async function loadMedia(rows) {
   const need = rows.filter(m => m.media && !(links[m.media]?.at > Date.now() - 3000000)).map(m => m.media);
   if (!need.length) return;
@@ -235,6 +235,8 @@ const clock = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 function content(m) {
   if (m.media_type === 'image') return `<img class="photo" src="${esc(links[m.media]?.url || '')}" alt="Фото">`;
   if (m.media_type === 'voice') return `<span class="voice"><span class="play" data-play="${esc(m.media)}">${playing === m.media ? '❚❚' : '▶'}</span><span class="bars">${'<i></i>'.repeat(22)}</span><span class="mut">${clock(m.duration || 0)}</span></span>`;
+  if (m.media_type === 'video') return `<video class="photo" controls playsinline preload="metadata" src="${esc(links[m.media]?.url || '')}"></video>`;
+  if (m.media_type === 'file') return `<a class="file" target="_blank" rel="noopener" href="${links[m.media] ? esc(links[m.media].url + '&download=' + encodeURIComponent(m.body)) : ''}"><span>📄</span><b class="cut">${esc(m.body)}</b></a>`;
   return `<span>${esc(m.body)}</span>`;
 }
 player.onended = () => { playing = null; feed(); };
@@ -245,14 +247,20 @@ function togglePlay(path) {
   player.play().catch(() => { playing = null; feed(); toast('Не удалось воспроизвести'); });
 }
 function viewPhoto(url) { const el = modal('Фото', `<img class="full" src="${esc(url)}" alt="Фото">`); el.classList.add('dark'); }
-async function sendMedia(peer, blob, type, ext, duration) {
+async function sendMedia(peer, blob, type, ext, duration, name) {
   const path = `${me.id}/${peer}/${Date.now()}.${ext}`;
   toast('Отправка…');
-  const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0]});
+  const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0] || 'application/octet-stream'});
   if (up.error) return toast(needSql(up.error));
-  const {data, error} = await db.from('messages').insert({recipient: peer, body: type === 'image' ? '📷 Фото' : '🎤 Голосовое сообщение', media: path, media_type: type, duration}).select().single();
+  const {data, error} = await db.from('messages').insert({recipient: peer, body: {image: '📷 Фото', voice: '🎤 Голосовое сообщение', video: '🎬 Видео'}[type] || name.slice(0, 200), media: path, media_type: type, duration}).select().single();
   if (error) { db.storage.from('media').remove([path]); return toast(needSql(error)); }
   await loadMedia([data]); upsert(data); document.getElementById('toast').hidden = true; feed(true); list();
+}
+function pickFile(file) {
+  if (file.type.startsWith('image/') && file.type !== 'image/gif') return pickPhoto(file);
+  if (file.size > 20 * 1024 * 1024) return toast('Файл больше 20 МБ');
+  const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
+  sendMedia(S.peer, file, file.type.startsWith('video/') ? 'video' : 'file', ext, null, file.name);
 }
 function pickPhoto(file) {
   const peer = S.peer, img = new Image();
@@ -352,7 +360,7 @@ function act(a) {
 }
 const contactIds = () => [...new Set(S.msgs.map(peerOf))].filter(id => id !== me.id && S.people[id]).sort((a, b) => S.people[a].name.localeCompare(S.people[b].name, 'ru'));
 const person = (id, sub) => `<button class="item" data-id="${esc(id)}">${avatar(S.people[id])}<span class="grow"><div class="cut"><b>${esc(S.people[id].name)}</b></div><div class="mut cut">${esc(sub)}</div></span></button>`;
-const about = p => [[p.bio, 'О себе'], ['@' + p.username, 'Имя пользователя'], [p.birthday && new Date(p.birthday + 'T12:00').toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'}), 'День рождения']]
+const about = p => [[p.status, 'Статус'], [p.bio, 'О себе'], ['@' + p.username, 'Имя пользователя'], [p.birthday && new Date(p.birthday + 'T12:00').toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'}), 'День рождения']]
   .filter(x => x[0]).map(([v, k]) => `<div class="line"><div>${esc(v)}</div><div class="mut">${k}</div></div>`).join('');
 const toggle = (id, text, on) => `<label class="set"><span class="grow">${text}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
 function shrink(file) {
@@ -373,6 +381,7 @@ function accountWindow() {
   let pic = p.avatar || null;
   const el = modal('Аккаунт', `<div class="center-text" id="pic">${avatar(p, true)}</div><label class="btn center-text pick">Выбрать фото<input type="file" accept="image/*" hidden></label>
     <div class="cap">Имя</div><input id="fname" maxlength="50" value="${esc(p.name)}">
+    <div class="cap">Статус</div><input id="fstatus" maxlength="60" value="${esc(p.status || '')}" placeholder="Например: 🚗 За рулём">
     <div class="cap">О себе</div><input id="fbio" maxlength="70" value="${esc(p.bio || '')}" placeholder="Пара слов о себе">
     <div class="cap">День рождения</div><input id="fbirth" type="date" value="${esc(p.birthday || '')}">
     <div class="mut">Эти данные видят все зарегистрированные пользователи.</div><button class="btn" id="save">Сохранить</button>`);
@@ -385,7 +394,9 @@ function accountWindow() {
     if (!v('#fname')) return toast('Введите имя');
     const {data, error} = await db.from('profiles').update({name: v('#fname'), bio: v('#fbio') || null, birthday: v('#fbirth') || null, avatar: pic}).eq('id', me.id).select().single();
     if (error) return toast(/column|schema|permission/i.test(error.message) ? 'Сначала выполните stage3.sql в Supabase' : error.message);
-    S.people[me.id] = data; closeModal(); view(); toast('Сохранено');
+    const st = await db.from('profiles').update({status: v('#fstatus') || null}).eq('id', me.id).select().single();
+    if (st.error && v('#fstatus')) toast('Для статуса выполните stage9.sql'); else toast('Сохранено');
+    S.people[me.id] = st.data || data; closeModal(); view();
   };
 }
 function privacyWindow() {
@@ -584,12 +595,25 @@ async function giftView(id, msgId) {
     }
   });
 }
+async function blockButton(id, b) {
+  const {data, error} = await db.from('blocks').select('*').eq('blocker', me.id).eq('blocked', id);
+  if (error) return;
+  let on = data.length > 0;
+  const paint = () => { b.hidden = false; b.textContent = on ? 'Разблокировать' : 'Заблокировать'; };
+  paint();
+  b.onclick = async () => {
+    const r = on ? await db.from('blocks').delete().eq('blocker', me.id).eq('blocked', id) : await db.from('blocks').insert({blocked: id});
+    if (r.error) return toast(needSql(r.error));
+    on = !on; paint(); toast(on ? 'Пользователь заблокирован' : 'Пользователь разблокирован');
+  };
+}
 async function profile(id) {
   if (id === me.id) { S.tab = 'profile'; S.peer = null; chat(); return view(); }
   await people([id]);
   const p = S.people[id]; if (!p) return;
   const el = modal('Профиль', `<div class="center-text hero">${avatar(p, true)}<h2>${esc(p.name)}${badge(p)}</h2><div class="mut">@${esc(p.username)}</div></div><div class="group pad">${about(p)}</div>
-    <button class="btn" data-shop>🎁 Отправить подарок</button><div class="chips"><span>Подарки</span></div><div id="theirs"></div>`);
+    <button class="btn" data-shop>🎁 Отправить подарок</button><button class="link red" data-block hidden></button><div class="chips"><span>Подарки</span></div><div id="theirs"></div>`);
+  blockButton(id, el.querySelector('[data-block]'));
   el.querySelector('[data-shop]').onclick = () => shop(id);
   showGifts(id, el.querySelector('#theirs'));
 }
@@ -680,7 +704,7 @@ function chat() {
   $('.app').classList.toggle('open', !!p);
   if (!p) { el.innerHTML = '<div class="center mut">Выберите чат</div>'; return; }
   el.innerHTML = `<div class="bar"><button class="back" aria-label="Назад">←</button><button class="row grow who">${avatar(p)}<span class="grow"><b>${esc(title(p))}${badge(p)}</b><div class="mut status">@${esc(p.username)}</div></span></button><button type="button" class="ib gift-btn" aria-label="Отправить подарок">🎁</button></div>
-    <div class="feed"></div><div id="extra"></div><form class="compose"><div class="pill"><button type="button" class="ci smile" aria-label="Смайлики">${IC.smile}</button><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><label class="ci clip" aria-label="Фото">${IC.clip}<input type="file" accept="image/*" hidden></label></div><button class="btn send" aria-label="Отправить">${IC.mic}${IC.plane}</button><div class="picker" hidden>${'😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😢 😭 😡 👍 👎 👏 🙏 🤝 💪 🔥 ❤️ 💔 🎉 🎁 ✨ 🎄 ☃️ 🚗 ⚽ 🍕 ☕ 👀 💯'.split(' ').map(e => `<button type="button">${e}</button>`).join('')}</div></form>`;
+    <div class="feed"></div><div id="extra"></div><form class="compose"><div class="pill"><button type="button" class="ci smile" aria-label="Смайлики">${IC.smile}</button><textarea rows="1" maxlength="4000" placeholder="Сообщение"></textarea><label class="ci clip" aria-label="Фото, видео или файл">${IC.clip}<input type="file" hidden></label></div><button class="btn send" aria-label="Отправить">${IC.mic}${IC.plane}</button><div class="picker" hidden>${'😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😢 😭 😡 👍 👎 👏 🙏 🤝 💪 🔥 ❤️ 💔 🎉 🎁 ✨ 🎄 ☃️ 🚗 ⚽ 🍕 ☕ 👀 💯'.split(' ').map(e => `<button type="button">${e}</button>`).join('')}</div></form>`;
   $('.back').onclick = () => { S.peer = null; chat(); list(); };
   showStatus();
   $('.who').onclick = () => profile(S.peer);
@@ -689,7 +713,7 @@ function chat() {
   $('.smile').onclick = () => { $('.picker').hidden = !$('.picker').hidden; };
   $('.picker').onclick = e => { if (e.target.tagName !== 'BUTTON') return; const t = $('textarea'); t.setRangeText(e.target.textContent, t.selectionStart, t.selectionEnd, 'end'); };
   $('textarea').onfocus = () => { $('.picker').hidden = true; };
-  $('.clip input').onchange = e => { if (e.target.files[0]) pickPhoto(e.target.files[0]); e.target.value = ''; };
+  $('.clip input').onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0]); e.target.value = ''; };
   stopRecord(false);
   $('textarea').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } };
   feed(true);
@@ -719,6 +743,7 @@ function feed(down) {
   pinBar(msgs);
   el.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => giftView(+b.dataset.gift, +b.dataset.id));
   el.querySelectorAll('.msg').forEach(b => b.onclick = e => {
+    if (e.target.closest('video, a.file')) return;
     const chip = e.target.closest('[data-react]'), play = e.target.closest('[data-play]');
     if (chip) return react(+b.dataset.id, chip.dataset.react);
     if (play) return togglePlay(play.dataset.play);

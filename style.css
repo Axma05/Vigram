@@ -204,3 +204,7 @@ video.photo{background:#000}.file{display:flex;align-items:center;gap:8px;color:
 @keyframes upfade{from{transform:translateY(8px);opacity:0}40%{opacity:1}to{transform:translateY(-12px);opacity:0}}@keyframes drop{to{transform:translateY(18px);opacity:0}}
 .calm .sticker *,.calm .deco i{animation:none!important}
 .msg:has(.sticker){background:none!important;box-shadow:none}.msg:has(.sticker) .tl{display:none}.msg:has(.sticker) .meta{background:#0008;color:#fff;border-radius:10px;padding:1px 8px}
+.val{color:var(--acc)}.sheet{position:fixed;inset:0;background:#0008;z-index:30;display:flex;align-items:flex-end}.sheet .box{width:100%;max-height:80vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px;display:grid;gap:10px}
+.trio:empty{display:none}
+#modal .sheet .box{height:auto;min-height:0;max-height:80vh;align-content:start;grid-auto-rows:max-content;border-radius:18px 18px 0 0;background:var(--card)}
+.sheet select{width:100%;padding:12px;border-radius:12px;background:var(--bg);color:var(--tx);border:1px solid var(--line);font:inherit}

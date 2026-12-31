@@ -1,9 +1,9 @@
 /* Группы и каналы. Использует функции из app.js */
 const G = {chats: [], roles: {}, last: {}, posts: [], found: [], reply: null, edit: null, channel: null, ready: false};
-const gErr = e => /chats|members|posts|create_chat|schema cache|does not exist/.test(e.message) && !/duplicate|violates/.test(e.message) ? 'Сначала выполните stage10.sql в Supabase'
+const gErr = e => /update_chat|invite_code|join_invite/.test(e.message) ? 'Сначала выполните stage12.sql в Supabase' : /chats|members|posts|create_chat|schema cache|does not exist/.test(e.message) && !/duplicate|violates/.test(e.message) ? 'Сначала выполните stage10.sql в Supabase'
   : /chats_username_key/.test(e.message) ? 'Такой адрес уже занят' : /username_check/.test(e.message) ? 'Адрес: от 4 символов, латиница, цифры и _' : /row-level security/.test(e.message) ? 'Нет доступа' : e.message;
 const gById = id => G.chats.find(c => c.id === id);
-const gAv = (c, big) => `<span class="av c${c.id % 7} ${big ? 'lg' : ''}">${c.kind === 'channel' ? '📢' : '👥'}</span>`;
+const gAv = (c, big) => `<span class="av c${c.id % 7} ${big ? 'lg' : ''}">${photo(c) || esc(c.title[0].toUpperCase())}</span>`;
 const gBoss = id => ['owner', 'admin'].includes(G.roles[id]);
 
 async function groupsLoad() {
@@ -40,6 +40,7 @@ function groupsStart() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'members'}, () => groupsLoad())
     .subscribe(s => { if (s === 'SUBSCRIBED') { groupsLoad(); postsLoad(); } });
   groupsLoad();
+  joinByLink();
 }
 function groupsStop() {
   if (G.channel) db.removeChannel(G.channel);
@@ -195,18 +196,31 @@ async function groupUpload(chatId, blob, type, ext, duration, name) {
   if (error) { db.storage.from('media').remove([path]); return toast(gErr(error)); }
   document.getElementById('toast').hidden = true; postsLoad(true);
 }
+const ROW = (k, color, icon, name, value, red) => `<button type="button" class="set ${red ? 'red' : ''}" data-k="${k}"><span class="sq" style="background:${color}">${I[icon]}</span><span class="grow">${name}</span><span class="val">${value ?? ''}</span></button>`;
+async function joinByLink() {
+  const code = new URLSearchParams(location.search).get('join') || sessionStorage.getItem('vigram.join');
+  if (!code) return;
+  sessionStorage.removeItem('vigram.join'); history.replaceState(null, '', location.pathname);
+  const {data, error} = await db.rpc('join_invite', {k: code});
+  if (error) return toast(gErr(error));
+  await groupsLoad(); openGroup(data);
+}
+if (new URLSearchParams(location.search).get('join')) sessionStorage.setItem('vigram.join', new URLSearchParams(location.search).get('join'));
 async function groupInfo(id) {
   const c = gById(id); if (!c) return;
   const {data, error} = await db.from('members').select('*').eq('chat_id', id);
   if (error) return toast(gErr(error));
   await people(data.map(x => x.user_id));
-  const mine = G.roles[id], boss = gBoss(id), label = {owner: 'владелец', admin: 'админ', member: ''};
-  const el = modal(c.kind === 'channel' ? 'Канал' : 'Группа', `<div class="center-text hero">${gAv(c, true)}<h2>${esc(c.title)}</h2><div class="mut">${c.username ? '@' + esc(c.username) : 'Закрытый: только по приглашению'}<br>Участников: ${data.length}</div></div>
-    ${boss ? '<button class="btn" data-add>Добавить участника</button>' : ''}
-    ${boss || c.kind === 'group' ? `<div class="group">${data.map(x => `<button class="item" data-u="${esc(x.user_id)}">${avatar(S.people[x.user_id])}<span class="grow cut"><b>${esc(S.people[x.user_id].name)}</b></span><span class="mut">${label[x.role]}</span></button>`).join('')}</div>` : ''}
-    <button class="link red" data-leave>${mine === 'owner' ? 'Удалить навсегда' : 'Выйти'}</button>`);
-  const act = async (fn, args, after) => { const {error} = await db.rpc(fn, args); if (error) return toast(gErr(error)); after(); };
+  const mine = G.roles[id], boss = gBoss(id), group = c.kind === 'group', label = {owner: 'владелец', admin: 'админ', member: ''};
+  const canAdd = boss || (group && c.can_add);
+  const el = modal(group ? 'Группа' : 'Канал', `<div class="center-text hero">${gAv(c, true)}<h2>${esc(c.title)}</h2><div class="mut">${data.length} ${group ? 'участников' : 'подписчиков'}</div></div>
+    <div class="trio">${canAdd ? `<button type="button" data-add>${I.user}<span>Добавить</span></button>` : ''}${boss ? `<button type="button" data-edit>${I.gear}<span>Изменить</span></button>` : ''}${mine !== 'owner' ? `<button type="button" data-leave>${I.out || I.back}<span>Выйти</span></button>` : ''}</div>
+    ${c.about || c.username ? `<div class="group pad">${c.about ? `<div class="line"><div>${esc(c.about)}</div><div class="mut">Описание</div></div>` : ''}${c.username ? `<div class="line"><div>@${esc(c.username)}</div><div class="mut">Публичный адрес</div></div>` : ''}</div>` : ''}
+    ${boss || group ? `<div class="group">${data.map(x => `<button class="item" data-u="${esc(x.user_id)}">${avatar(S.people[x.user_id])}<span class="grow cut"><b>${esc(S.people[x.user_id].name)}</b></span><span class="mut">${label[x.role]}</span></button>`).join('')}</div>` : ''}`);
+  const act = async (fn, args) => { const {error} = await db.rpc(fn, args); if (error) return toast(gErr(error)); groupInfo(id); };
   el.querySelector('[data-add]')?.addEventListener('click', () => addWindow(id, data.map(x => x.user_id)));
+  el.querySelector('[data-edit]')?.addEventListener('click', () => editChat(id, data));
+  el.querySelector('[data-leave]')?.addEventListener('click', () => leaveChat(id));
   el.querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
     const x = data.find(y => y.user_id === b.dataset.u);
     if (x.user_id === me.id) return;
@@ -214,16 +228,73 @@ async function groupInfo(id) {
     const m = modal(S.people[x.user_id].name, `<div class="group"><button class="set" data-k="open">Профиль и личный чат</button>${mine === 'owner' ? `<button class="set" data-k="role">${x.role === 'admin' ? 'Снять админа' : 'Сделать админом'}</button>` : ''}${canRemove ? '<button class="set red" data-k="kick">Удалить из чата</button>' : ''}</div>`, false);
     m.querySelectorAll('[data-k]').forEach(k => k.onclick = () => {
       if (k.dataset.k === 'open') return openChat(x.user_id);
-      if (k.dataset.k === 'role') return act('set_role', {c: id, who: x.user_id, r: x.role === 'admin' ? 'member' : 'admin'}, () => groupInfo(id));
-      act('remove_member', {c: id, who: x.user_id}, () => groupInfo(id));
+      if (k.dataset.k === 'role') return act('set_role', {c: id, who: x.user_id, r: x.role === 'admin' ? 'member' : 'admin'});
+      act('remove_member', {c: id, who: x.user_id});
     });
   });
-  el.querySelector('[data-leave]').onclick = async () => {
-    if (!confirm(mine === 'owner' ? 'Удалить для всех участников? Вернуть будет нельзя.' : 'Выйти из чата?')) return;
-    const r = mine === 'owner' ? await db.from('chats').delete().eq('id', id) : await db.rpc('remove_member', {c: id, who: me.id});
-    if (r.error) return toast(gErr(r.error));
-    closeModal(); S.group = null; chat(); groupsLoad();
+}
+async function leaveChat(id) {
+  const owner = G.roles[id] === 'owner';
+  if (!confirm(owner ? 'Удалить для всех участников? Вернуть будет нельзя.' : 'Выйти из чата?')) return;
+  const r = owner ? await db.from('chats').delete().eq('id', id) : await db.rpc('remove_member', {c: id, who: me.id});
+  if (r.error) return toast(gErr(r.error));
+  closeModal(); S.group = null; chat(); groupsLoad();
+}
+function editChat(id, members) {
+  const c = gById(id), group = c.kind === 'group';
+  const d = {pic: c.avatar || null, uname: c.username || '', send: c.can_send !== false, media: c.can_media !== false, add: !!c.can_add, slow: c.slow || 0};
+  const perms = () => `${[d.send, d.media, d.add].filter(Boolean).length}/3`;
+  const el = modal('Изменить', `<div class="group pad"><div class="row">${gAv(c, true)}<input id="et" class="grow" maxlength="64" value="${esc(c.title)}"></div>
+      <label class="set pick">📷 Выбрать фотографию<input type="file" accept="image/*" hidden></label><input id="ed" maxlength="255" placeholder="Описание (необязательно)" value="${esc(c.about || '')}"></div>
+    <div class="group">${ROW('type', '#2f8fe0', 'user', group ? 'Тип группы' : 'Тип канала', d.uname ? 'Публичный' : 'Частный')}${group ? ROW('perm', '#f29a1f', 'lock', 'Разрешения', perms()) : ''}${ROW('link', '#3fb950', 'contacts', 'Пригласительная ссылка', '')}${ROW('adm', '#8b63d9', 'star', 'Администраторы', members.filter(x => x.role !== 'member').length)}${ROW('mem', '#2bb5c9', 'contacts', group ? 'Участники' : 'Подписчики', members.length)}</div>
+    <button type="button" class="btn" id="es">Сохранить</button>
+    ${G.roles[id] === 'owner' ? `<button type="button" class="link red" data-k="del">${group ? 'Удалить и покинуть группу' : 'Удалить канал'}</button>` : ''}`);
+  const title = el.querySelector('#et'), about = el.querySelector('#ed');
+  const save = async () => {
+    const {error} = await db.rpc('update_chat', {c: id, name: title.value.trim() || c.title, descr: about.value, pic: d.pic, uname: d.uname, send: d.send, media_on: d.media, add_on: d.add, slow_s: d.slow});
+    if (error) { toast(gErr(error)); return false; }
+    await groupsLoad(); chat(); toast('Сохранено'); return true;
   };
+  el.querySelector('#es').onclick = async () => { if (await save()) groupInfo(id); };
+  el.querySelector('input[type=file]').onchange = async e => {
+    if (!e.target.files[0]) return;
+    try { d.pic = await shrink(e.target.files[0]); el.querySelector('.av').outerHTML = gAv({...c, avatar: d.pic}, true); } catch (x) { fail(x); }
+  };
+  /* вложенные окна открываются поверх и возвращаются сюда, не теряя изменений */
+  const sub = (head, html) => {
+    const w = document.createElement('div'); w.className = 'sheet';
+    w.innerHTML = `<div class="box"><b>${head}</b>${html}<button type="button" class="btn" data-ok>Готово</button></div>`;
+    el.append(w);
+    w.querySelector('[data-ok]').onclick = e => { e.stopPropagation(); w.remove(); };
+    return w;
+  };
+  const value = (k, v) => el.querySelector(`[data-k=${k}] .val`).textContent = v;
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.k;
+    if (k === 'del') return leaveChat(id);
+    if (k === 'adm' || k === 'mem') return groupInfo(id);
+    if (k === 'type') {
+      const w = sub('Тип и адрес', `<label class="set"><input type="radio" name="t" value="1" ${d.uname ? 'checked' : ''}><span class="grow">Публичный<div class="mut">Можно найти в поиске и вступить</div></span></label><label class="set"><input type="radio" name="t" value="" ${d.uname ? '' : 'checked'}><span class="grow">Частный<div class="mut">Только по приглашению</div></span></label><input id="eu" maxlength="32" autocapitalize="off" placeholder="адрес: латиница, от 4 символов" value="${esc(d.uname)}">`);
+      w.querySelector('#eu').oninput = e => { d.uname = e.target.value.trim(); w.querySelector('[value="1"]').checked = !!d.uname; value('type', d.uname ? 'Публичный' : 'Частный'); };
+      w.querySelector('[value=""]').onchange = () => { d.uname = w.querySelector('#eu').value = ''; value('type', 'Частный'); };
+    }
+    if (k === 'perm') {
+      const w = sub('Возможности участников', `${toggle('p1', 'Отправка сообщений', d.send)}${toggle('p2', 'Отправка фото, видео и файлов', d.media)}${toggle('p3', 'Добавление участников', d.add)}<div class="cap">Медленный режим</div><select id="p4">${[[0,'Нет'],[5,'5 сек'],[10,'10 сек'],[30,'30 сек'],[60,'1 мин'],[300,'5 мин'],[900,'15 мин'],[3600,'1 час']].map(([v, t]) => `<option value="${v}" ${d.slow === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`);
+      w.onchange = () => { d.send = w.querySelector('#p1').checked; d.media = w.querySelector('#p2').checked; d.add = w.querySelector('#p3').checked; d.slow = +w.querySelector('#p4').value; value('perm', perms()); };
+    }
+    if (k === 'link') {
+      const show = async renew => {
+        const {data, error} = await db.rpc('invite_code', {c: id, renew});
+        if (error) return toast(gErr(error));
+        const url = location.origin + location.pathname + '?join=' + data;
+        el.querySelector('.sheet')?.remove();
+        const w = sub('Ссылка-приглашение', `<input readonly value="${esc(url)}"><button type="button" class="btn soft" data-copy>Скопировать</button><button type="button" class="link red" data-new>Сбросить ссылку</button>`);
+        w.querySelector('[data-copy]').onclick = () => navigator.clipboard.writeText(url).then(() => toast('Скопировано')).catch(() => w.querySelector('input').select());
+        w.querySelector('[data-new]').onclick = () => show(true);
+      };
+      show(false);
+    }
+  });
 }
 function addWindow(id, have) {
   const el = modal('Добавить участника', `<input id="au" autocapitalize="off" placeholder="Поиск по логину"><div class="group"></div>`);

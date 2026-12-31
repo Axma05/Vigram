@@ -343,7 +343,7 @@ function view() {
     <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
   else {
     el.innerHTML = `<div class="scroll">${head}
-      <div class="trio"><button data-act="gift">${I.gift}<span>Подарок</span></button><button data-act="stars">${I.star}<span>Звёзды</span></button><button data-act="settings">${I.gear}<span>Настройки</span></button></div>
+      <div class="trio"><button data-act="account">${I.user}<span>Выбрать фото</span></button><button data-act="account">${I.brush || I.look || I.gear}<span>Изменить</span></button><button data-act="settings">${I.gear}<span>Настройки</span></button></div>
       <div class="group pad">${about(p)}</div>
       <div class="chips"><span>Подарки</span></div><div id="mine"><p class="mut center-text">Загрузка…</p></div></div>`;
     showGifts(me.id, $('#mine'));

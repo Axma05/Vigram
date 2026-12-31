@@ -126,6 +126,7 @@ function auth() {
   };
 }
 function stop() {
+  groupsStop();
   clearInterval(pinger);
   if (channel) db.removeChannel(channel);
   if (reactChannel) db.removeChannel(reactChannel);
@@ -142,7 +143,7 @@ async function start() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, onChange)
     .subscribe(status => { if (status === 'SUBSCRIBED') load(); });
   reactChannel = db.channel('reacts-' + me.id).on('postgres_changes', {event: '*', schema: 'public', table: 'reactions'}, () => loadReactions()).subscribe();
-  view(); chat(); await load(); view(); await wallet_refresh();
+  view(); chat(); groupsStart(); await load(); view(); await wallet_refresh();
   presence();
 }
 async function people(ids) {
@@ -248,6 +249,7 @@ function togglePlay(path) {
 }
 function viewPhoto(url) { const el = modal('Фото', `<img class="full" src="${esc(url)}" alt="Фото">`); el.classList.add('dark'); }
 async function sendMedia(peer, blob, type, ext, duration, name) {
+  if (String(peer).startsWith('g')) return groupUpload(+String(peer).slice(1), blob, type, ext, duration, name);
   const path = `${me.id}/${peer}/${Date.now()}.${ext}`;
   toast('Отправка…');
   const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0] || 'application/octet-stream'});
@@ -260,10 +262,10 @@ function pickFile(file) {
   if (file.type.startsWith('image/') && file.type !== 'image/gif') return pickPhoto(file);
   if (file.size > 20 * 1024 * 1024) return toast('Файл больше 20 МБ');
   const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
-  sendMedia(S.peer, file, file.type.startsWith('video/') ? 'video' : 'file', ext, null, file.name);
+  sendMedia(S.peer || 'g' + S.group, file, file.type.startsWith('video/') ? 'video' : 'file', ext, null, file.name);
 }
 function pickPhoto(file) {
-  const peer = S.peer, img = new Image();
+  const peer = S.peer || 'g' + S.group, img = new Image();
   img.onload = () => {
     const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -274,7 +276,7 @@ function pickPhoto(file) {
 }
 async function record() {
   if (rec) return;
-  const r = rec = {peer: S.peer, chunks: []};
+  const r = rec = {peer: S.peer || 'g' + S.group, chunks: []};
   try { r.stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
   catch (e) { rec = null; return toast('Нет доступа к микрофону. Разрешите его в настройках сайта.'); }
   if (rec !== r) return r.stream.getTracks().forEach(t => t.stop());
@@ -676,6 +678,7 @@ function list() {
     return `<button class="item ${S.peer === id ? 'on' : ''}" data-id="${esc(id)}">${avatar(p)}
       <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}${badge(p)}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : last[id]?.body)}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
   }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`);
+  groupList(el);
   if (archRow) $('#arch').onclick = () => { S.archive = !S.archive; list(); };
   el.querySelectorAll('.item[data-id]').forEach(b => b.oncontextmenu = e => { e.preventDefault(); chatMenu(b.dataset.id); });
   el.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => { S.peer = b.dataset.id; S.reply = S.edit = S.sel = null; chat(); list(); });
@@ -700,6 +703,8 @@ const IC = {
   plane: '<svg class="plane" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.500q-.3-1.500 1.200-1L21 11q1.500 1 0 2L4.200 20.500q-1.500.5-1.200-1L4.800 14 14 12 4.800 10z"/></svg>'
 };
 function chat() {
+  if (S.group && S.peer) S.group = null;
+  if (S.group) return groupChat();
   const el = $('.chat'), p = S.people[S.peer];
   $('.app').classList.toggle('open', !!p);
   if (!p) { el.innerHTML = '<div class="center mut">Выберите чат</div>'; return; }
@@ -728,6 +733,7 @@ function pinBar(msgs) {
   $('.feed').before(b);
 }
 function feed(down) {
+  if (S.group) return groupFeed();
   const el = $('.feed'); if (!el || !S.peer) return;
   const stick = down || el.scrollHeight - el.scrollTop - el.clientHeight < 100;
   const msgs = S.msgs.filter(m => peerOf(m) === S.peer);

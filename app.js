@@ -38,8 +38,8 @@ const RAR = {common: 'Обычный', rare: 'Редкий', epic: 'Эпичес
 const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff','#3c1a78'], 'Изумруд': ['#3fd69a','#0b5641'], 'Рубин': ['#ff6f7d','#7a1029'], 'Оникс': ['#6b7280','#111318'], 'Янтарь': ['#ffc14d','#8a4b00']};
 const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
 const premium = p => p.premium_until && new Date(p.premium_until) > new Date();
-const PREM = '<svg class="prem" viewBox="0 0 24 24" role="img" aria-label="Premium"><path d="M12 1l9.500 5.500v11L12 23l-9.500-5.500v-11z" fill="#9b72e8"/><path d="M7 8l5 9 5-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const badge = p => premium(p) ? PREM : nftBadge(p);
+const seal = (color, label) => `<svg class="prem" viewBox="0 0 24 24" role="img" aria-label="${label}"><path d="M23.5 12.0L23.1 12.9L22.1 13.6L21.0 14.2L20.5 14.8L20.6 15.6L21.1 16.6L21.5 17.8L21.3 18.8L20.5 19.2L19.2 19.2L18.0 19.1L17.2 19.2L16.8 19.9L16.6 21.1L16.3 22.3L15.6 22.9L14.6 22.8L13.6 22.1L12.7 21.3L12.0 20.9L11.3 21.3L10.4 22.1L9.4 22.8L8.4 22.9L7.7 22.3L7.4 21.1L7.2 19.9L6.8 19.2L6.0 19.1L4.8 19.2L3.5 19.2L2.7 18.8L2.5 17.8L2.9 16.6L3.4 15.6L3.5 14.8L3.0 14.2L1.9 13.6L0.9 12.9L0.5 12.0L0.9 11.1L1.9 10.4L3.0 9.8L3.5 9.2L3.4 8.4L2.9 7.4L2.5 6.2L2.7 5.2L3.5 4.8L4.8 4.8L6.0 4.9L6.8 4.8L7.2 4.1L7.4 2.9L7.7 1.7L8.4 1.1L9.4 1.2L10.4 1.9L11.3 2.7L12.0 3.1L12.7 2.7L13.6 1.9L14.6 1.2L15.6 1.1L16.3 1.7L16.6 2.9L16.8 4.1L17.2 4.8L18.0 4.9L19.2 4.8L20.5 4.8L21.3 5.2L21.5 6.2L21.1 7.4L20.6 8.4L20.5 9.2L21.0 9.8L22.1 10.4L23.1 11.1z" fill="${color}"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const badge = p => p.staff === 'admin' ? seal('#2f9bf0', 'Админ') : p.staff === 'owner' ? seal('#9b72e8', 'Владелец') : premium(p) ? seal('#9b72e8', 'Premium') : nftBadge(p);
 const nftBadge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
 function nftCard(g) {
   const c = CAT[g.type], [a, b] = BACK[g.backdrop] || BACK['Сапфир'];
@@ -339,7 +339,7 @@ function view() {
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
     <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
     <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
-    <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}${row('bots', '#2bb5c9', 'device', 'Боты', 'VigBot и свои боты')}</div>
+    <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}</div>
     <div class="group">${row('help', '#8b63d9', 'help', 'Вопросы о Vigram', 'Как пользоваться')}</div>
     ${S.admin ? `<div class="group">${row('admin', '#d4a017', 'lock', 'Панель владельца', 'Пользователи и жалобы')}</div>` : ''}
     <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
@@ -361,7 +361,6 @@ function act(a) {
   if (a === 'admin') adminWindow();
   ({account: accountWindow, privacy: privacyWindow, notify: notifyWindow, datamem: dataWindow, devices: devicesWindow, energy: energyWindow, help: helpWindow})[a]?.();
   if (a === 'saved') openChat(me.id);
-  if (a === 'bots') botsWindow();
   if (a === 'out') db.auth.signOut();
 }
 const contactIds = () => [...new Set(S.msgs.map(peerOf))].filter(id => id !== me.id && S.people[id]).sort((a, b) => S.people[a].name.localeCompare(S.people[b].name, 'ru'));
@@ -494,11 +493,16 @@ async function adminWindow(tab = 'users') {
     ? `<div class="grid2"><div class="group pad center-text"><div class="big">${data.length}</div><div class="mut">пользователей</div></div><div class="group pad center-text"><div class="big">${data.filter(online).length}</div><div class="mut">сейчас в сети</div></div></div>
       ${data.map(u => `<div class="group pad"><div class="row"><b class="grow cut">${esc(u.name)} <span class="mut">@${esc(u.username)}</span></b>${online(u) ? '<span class="plus">в сети</span>' : ''}</div>
         <div class="mut">Регистрация: ${when(u.joined)}<br>Был(а): ${when(u.last_seen)}<br>Устройство: ${esc(u.device || '—')}<br>Сообщений: ${u.sent} · Подарков: ${u.gifts}</div>
-        <div class="chips">${[[7,'7 дней'],[30,'30 дней'],[365,'Год'],[0,'Снять']].map(([d, t]) => `<button data-prem="${u.id}" data-days="${d}">${d ? '★ ' : ''}${t}</button>`).join('')}</div>
+        <div class="chips"><button data-staff="${u.id}" data-on="1">Выдать значок админа</button><button data-staff="${u.id}" data-on="">Убрать</button></div><div class="chips">${[[7,'7 дней'],[30,'30 дней'],[365,'Год'],[0,'Снять']].map(([d, t]) => `<button data-prem="${u.id}" data-days="${d}">${d ? '★ ' : ''}${t}</button>`).join('')}</div>
         ${u.id === me.id ? '' : `<button class="link ${u.banned ? '' : 'red'}" data-ban="${u.id}" data-state="${u.banned ? '' : '1'}">${u.banned ? 'Разблокировать' : 'Заблокировать'}</button>`}</div>`).join('')}`
     : data.map(r => `<div class="group pad"><div class="mut">@${esc(r.reporter)} жалуется на @${esc(r.author)} · ${when(r.created_at)}</div><div>${esc(r.body)}</div></div>`).join('') || '<p class="mut center-text">Жалоб нет</p>';
   const el = modal('Панель владельца', `<div class="chips">${[['users','Пользователи'],['reports','Жалобы']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>${body}`);
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => adminWindow(b.dataset.t));
+  el.querySelectorAll('[data-staff]').forEach(b => b.onclick = async () => {
+    const {error} = await db.rpc('set_staff', {who: b.dataset.staff, make: !!b.dataset.on});
+    if (error) return toast(/set_staff|schema cache/.test(error.message) ? 'Сначала выполните stage15.sql' : error.message);
+    delete S.people[b.dataset.staff]; await people([b.dataset.staff]); view(); toast('Готово');
+  });
   el.querySelectorAll('[data-prem]').forEach(b => b.onclick = async () => {
     const {error} = await db.rpc('admin_premium', {who: b.dataset.prem, days: +b.dataset.days});
     if (error) return toast(needSql(error));

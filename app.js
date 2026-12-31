@@ -10,6 +10,7 @@ const svRaw = b => `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${
 const sv = b => { const n = ++svNo; return svRaw(b).replace(/id="(\w+)"/g, `id="$1-${n}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${n})`); };
 const grad = (id,a,b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const CAT = {
+  crown:{n:'Корона Premium',p:150,s:1000,a:'<path d="M14 72L8 30l24 18l18-32l18 32l24-18l-6 42z" fill="#ffd34d" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="74" width="72" height="12" rx="4" fill="#e0a010"/><g fill="#9b72e8"><circle cx="50" cy="56" r="7"/><circle cx="28" cy="62" r="4"/><circle cx="72" cy="62" r="4"/></g>'},
  sweetheart:{n:'Сердце с бантом',p:15,s:60000,a:'<path d="M50 88C10 60 8 30 28 20q14-6 22 10q8-16 22-10c20 10 18 40-22 68z" fill="#f4485e"/><path d="M14 66L86 34" stroke="#ffc83d" stroke-width="9"/><path d="M50 50q-30-22-24 4q10 6 24-4q14 26 24 10q2-22-24-10" fill="#ffd257"/>'},
  box:{n:'Коробка с сюрпризом',p:25,s:40000,a:'<rect x="20" y="42" width="60" height="48" rx="6" fill="#f0a21c"/><rect x="14" y="30" width="72" height="18" rx="5" fill="#ffc23d"/><path d="M50 30v60" stroke="#e23b52" stroke-width="12"/><path d="M50 30q-30-28-20 0q10 4 20 0q10 4 20 0q10-28-20 0" fill="#e23b52"/>'},
  bouquet:{n:'Букет тюльпанов',p:50,s:20000,a:'<path d="M50 90L30 40M50 90V34M50 90l20-50" stroke="#35a35a" stroke-width="5"/><circle cx="30" cy="32" r="13" fill="#ff5d8f"/><circle cx="50" cy="22" r="14" fill="#ffc93c"/><circle cx="70" cy="32" r="13" fill="#c65bff"/>'},
@@ -36,7 +37,7 @@ const toggleSet = (k, id) => { const x = chatSet(k); x.delete(id) || x.add(id); 
 const title = p => p.id === me.id ? 'Избранное' : p.name;
 const RAR = {common: 'Обычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный'};
 const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff','#3c1a78'], 'Изумруд': ['#3fd69a','#0b5641'], 'Рубин': ['#ff6f7d','#7a1029'], 'Оникс': ['#6b7280','#111318'], 'Янтарь': ['#ffc14d','#8a4b00']};
-const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
+const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok && k !== 'crown' ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
 const premium = p => p.premium_until && new Date(p.premium_until) > new Date();
 const seal = (color, label) => `<svg class="prem" viewBox="0 0 24 24" role="img" aria-label="${label}"><path d="M23.5 12.0L23.1 12.9L22.1 13.6L21.0 14.2L20.5 14.8L20.6 15.6L21.1 16.6L21.5 17.8L21.3 18.8L20.5 19.2L19.2 19.2L18.0 19.1L17.2 19.2L16.8 19.9L16.6 21.1L16.3 22.3L15.6 22.9L14.6 22.8L13.6 22.1L12.7 21.3L12.0 20.9L11.3 21.3L10.4 22.1L9.4 22.8L8.4 22.9L7.7 22.3L7.4 21.1L7.2 19.9L6.8 19.2L6.0 19.1L4.8 19.2L3.5 19.2L2.7 18.8L2.5 17.8L2.9 16.6L3.4 15.6L3.5 14.8L3.0 14.2L1.9 13.6L0.9 12.9L0.5 12.0L0.9 11.1L1.9 10.4L3.0 9.8L3.5 9.2L3.4 8.4L2.9 7.4L2.5 6.2L2.7 5.2L3.5 4.8L4.8 4.8L6.0 4.9L6.8 4.8L7.2 4.1L7.4 2.9L7.7 1.7L8.4 1.1L9.4 1.2L10.4 1.9L11.3 2.7L12.0 3.1L12.7 2.7L13.6 1.9L14.6 1.2L15.6 1.1L16.3 1.7L16.6 2.9L16.8 4.1L17.2 4.8L18.0 4.9L19.2 4.8L20.5 4.8L21.3 5.2L21.5 6.2L21.1 7.4L20.6 8.4L20.5 9.2L21.0 9.8L22.1 10.4L23.1 11.1z" fill="${color}"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const badge = p => p.staff === 'admin' ? seal('#2f9bf0', 'Админ') : p.staff === 'owner' ? seal('#9b72e8', 'Владелец') : premium(p) ? seal('#9b72e8', 'Premium') : nftBadge(p);
@@ -257,7 +258,7 @@ async function sendMedia(peer, blob, type, ext, duration, name) {
   toast('Отправка…');
   const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0] || 'application/octet-stream'});
   if (up.error) return toast(needSql(up.error));
-  const {data, error} = await db.from('messages').insert({recipient: peer, body: {image: '📷 Фото', voice: '🎤 Голосовое сообщение', video: '🎬 Видео'}[type] || name.slice(0, 200), media: path, media_type: type, duration}).select().single();
+  const {data, error} = await db.from('messages').insert({recipient: peer, body: {image: '📷 Фото', voice: '🎤 Голосовое сообщение', video: '🎬 Видео', circle: '⏺ Видеосообщение', sticker: 'Стикер'}[type] || name.slice(0, 200), media: path, media_type: type, duration}).select().single();
   if (error) { db.storage.from('media').remove([path]); return toast(needSql(error)); }
   await loadMedia([data]); upsert(data); document.getElementById('toast').hidden = true; feed(true); list();
 }
@@ -638,7 +639,7 @@ async function shop(peer) {
   if (error) return fail(error);
   const types = Object.fromEntries(data.map(t => [t.type, t]));
   const mine = shop.tab === 'nft';
-  const keys = ['bear','sweetheart','box','rose','cake','bouquet','rocket','cup','ring','diamond','racket','orb','cap','frog','heart'].filter(k => types[k] && CAT[k]);
+  const keys = ['bear','sweetheart','box','rose','cake','bouquet','rocket','cup','ring','diamond','racket','orb','cap','frog','heart','crown'].filter(k => types[k] && CAT[k]);
   let owned = [];
   if (mine) owned = ((await db.from('gifts').select('*').eq('owner', me.id).order('id', {ascending: false})).data || []).filter(g => g.num);
   const who = S.people[peer] || S.people[me.id];

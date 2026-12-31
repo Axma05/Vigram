@@ -191,7 +191,7 @@ async function groupUpload(chatId, blob, type, ext, duration, name) {
   toast('Отправка…');
   const up = await db.storage.from('media').upload(path, blob, {contentType: blob.type.split(';')[0] || 'application/octet-stream'});
   if (up.error) return toast(needSql(up.error));
-  const body = {image: '📷 Фото', voice: '🎤 Голосовое сообщение', video: '🎬 Видео'}[type] || name.slice(0, 200);
+  const body = {image: '📷 Фото', voice: '🎤 Голосовое сообщение', video: '🎬 Видео', circle: '⏺ Видеосообщение', sticker: 'Стикер'}[type] || name.slice(0, 200);
   const {error} = await db.from('posts').insert({chat_id: chatId, body, media: path, media_type: type, duration});
   if (error) { db.storage.from('media').remove([path]); return toast(gErr(error)); }
   document.getElementById('toast').hidden = true; postsLoad(true);

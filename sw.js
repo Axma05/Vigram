@@ -1,5 +1,5 @@
 // Сначала сеть, при отсутствии сети берём сохранённую копию
-const C = 'vigram-v23';
+const C = 'vigram-v24';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

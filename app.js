@@ -339,10 +339,10 @@ function view() {
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
     <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
     <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
-    <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}</div>
-    <div class="group">${row('help', '#8b63d9', 'help', 'Вопросы о Vigram', 'Как пользоваться')}</div>
+    <div class="group">${sqRow('', '#8a6cf0', 'star', 'Vigram Premium').replace('data-k=""', 'data-act="premium"')}${sqRow('', '#f0a020', 'star', 'Звёзды Vigram').replace('data-k=""', 'data-act="stars"')}${sqRow('', '#2f8fe0', 'gift', 'Маркетплейс подарков', 'NEW').replace('data-k=""', 'data-act="market"')}${sqRow('', '#f07a2a', 'gift', 'Отправить подарок').replace('data-k=""', 'data-act="gift"')}</div>
+    <div class="group"><div class="cap">Помощь</div>${[['ask', '#f0a020', 'chats', 'Задать вопрос'], ['help', '#2f8fe0', 'help', 'Вопросы о Vigram'], ['features', '#8b63d9', 'bolt', 'Возможности Vigram'], ['policy', '#3fb950', 'lock', 'Политика конфиденциальности']].map(([a, c, ic, n]) => sqRow('', c, ic, n).replace('data-k=""', `data-act="${a}"`)).join('')}</div>
     ${S.admin ? `<div class="group">${row('admin', '#d4a017', 'lock', 'Панель владельца', 'Пользователи и жалобы')}</div>` : ''}
-    <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
+    <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div><div class="center-text mut">Vigram для Android · версия 2.3</div></div>`;
   else {
     el.innerHTML = `<div class="scroll">${head}
       <div class="trio"><button data-act="account">${I.user}<span>Выбрать фото</span></button><button data-act="account">${I.brush || I.look || I.gear}<span>Изменить</span></button><button data-act="settings">${I.gear}<span>Настройки</span></button></div>
@@ -443,6 +443,7 @@ function beep() {
 }
 function announce(m) {
   if (m.recipient !== me.id || m.sender === me.id || (!document.hidden && S.peer === m.sender)) return;
+  if (chatSet('mute').has(m.sender)) return;
   if (flag('sound')) beep();
   if (flag('notify') && window.Notification?.permission === 'granted')
     navigator.serviceWorker?.ready.then(r => r.showNotification(S.people[m.sender]?.name || 'Vigram', {body: m.body.slice(0, 120), icon: 'icon-192.png', tag: m.sender}));

@@ -10,6 +10,7 @@ const svRaw = b => `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">${
 const sv = b => { const n = ++svNo; return svRaw(b).replace(/id="(\w+)"/g, `id="$1-${n}"`).replace(/url\(#(\w+)\)/g, `url(#$1-${n})`); };
 const grad = (id,a,b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const CAT = {
+ bear:{n:'Мишка Vigram',p:15,s:50000,a:'<g fill="#b9742e"><circle cx="27" cy="20" r="12"/><circle cx="73" cy="20" r="12"/><ellipse cx="50" cy="70" rx="24" ry="22"/><ellipse cx="24" cy="64" rx="9" ry="16" transform="rotate(35 24 64)"/><ellipse cx="76" cy="64" rx="9" ry="16" transform="rotate(-35 76 64)"/><circle cx="31" cy="87" r="12"/><circle cx="69" cy="87" r="12"/><ellipse cx="50" cy="35" rx="28" ry="25"/></g><g fill="#f4c77f"><ellipse cx="50" cy="43" rx="13" ry="10"/><ellipse cx="50" cy="73" rx="14" ry="14"/><circle cx="31" cy="88" r="6"/><circle cx="69" cy="88" r="6"/></g><g fill="#2a1608"><circle cx="39" cy="30" r="3.5"/><circle cx="61" cy="30" r="3.5"/><ellipse cx="50" cy="39" rx="4.5" ry="3"/></g><path d="M50 56l-13-6v12zM50 56l13-6v12z" fill="#8c52d9"/>'},
  rose:{n:'Роза',p:25,s:50000,a:grad('gr','#ff6b81','#c2113b')+'<path d="M50 52V92" stroke="#2e9e55" stroke-width="5"/><path d="M50 76q-20 2-24-14q20-2 24 14M50 70q18 0 22-15q-19-2-22 15" fill="#3cbf6a"/><path d="M26 26q12 6 24-16q12 22 24 16q4 32-24 32t-24-32z" fill="url(#gr)"/><path d="M36 30q14 18 28 0q-4 22-14 22t-14-22z" fill="#ff8fa0"/>'},
  cake:{n:'Тортик',p:50,s:25000,a:grad('gc','#ffb4d0','#f2619c')+'<rect x="18" y="48" width="64" height="38" rx="8" fill="url(#gc)"/><path d="M18 56q8 14 16 0t16 0t16 0t16 0v-8q0-8-8-8H26q-8 0-8 8z" fill="#fff3e0"/><rect x="46" y="20" width="8" height="22" rx="3" fill="#4fb3ff"/><path d="M50 4q9 11 0 16q-9-5 0-16" fill="#ffc53d"/><path d="M14 90h72" stroke="#cfd8e3" stroke-width="5" stroke-linecap="round"/>'},
  racket:{n:'Ракетка Vigram',p:100,s:15000,a:grad('gk','#53d3ff','#2563eb')+'<g transform="rotate(35 50 50)"><ellipse cx="50" cy="34" rx="25" ry="30" fill="#ffffff22" stroke="url(#gk)" stroke-width="7"/><path d="M36 14v40M45 7v54M55 7v54M64 14v40M28 24h44M25 35h50M28 46h44" stroke="#dbeafe" stroke-width="1.2"/><path d="M50 64v10" stroke="#2563eb" stroke-width="7"/><rect x="44" y="72" width="12" height="26" rx="5" fill="#1e293b"/></g><circle cx="22" cy="72" r="10" fill="#d7f540"/>'},
@@ -30,12 +31,13 @@ const toggleSet = (k, id) => { const x = chatSet(k); x.delete(id) || x.add(id); 
 const title = p => p.id === me.id ? 'Избранное' : p.name;
 const RAR = {common: 'Обычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный'};
 const BACK = {'Сапфир': ['#4aa8ff','#12377a'], 'Аметист': ['#b877ff','#3c1a78'], 'Изумруд': ['#3fd69a','#0b5641'], 'Рубин': ['#ff6f7d','#7a1029'], 'Оникс': ['#6b7280','#111318'], 'Янтарь': ['#ffc14d','#8a4b00']};
+const pic = k => typeof Gifts3D !== 'undefined' && Gifts3D.ok ? `<canvas class="art g3d" data-g3d="${esc(k)}" role="img" aria-label="${esc(CAT[k]?.n || '')}"></canvas>` : sv(CAT[k]?.a || '');
 const badge = p => { const g = p.worn && gifts[p.worn]; return g && g.owner === p.id && g.num ? `<span class="badge-nft" style="--a:${BACK[g.backdrop]?.[0]};--b:${BACK[g.backdrop]?.[1]}">${sv(CAT[g.type].a)}</span>` : ''; };
 function nftCard(g) {
   const c = CAT[g.type], [a, b] = BACK[g.backdrop] || BACK['Сапфир'];
-  return `<span class="nft ${g.rarity}" style="--a:${a};--b:${b}"><span class="pattern">${`<i>${esc(g.symbol)}</i>`.repeat(12)}</span>${sv(c.a)}<b>${c.n}</b><small>#${g.num} · ${RAR[g.rarity]}</small></span>`;
+  return `<span class="nft ${g.rarity}" style="--a:${a};--b:${b}"><span class="pattern">${`<i>${esc(g.symbol)}</i>`.repeat(12)}</span>${pic(g.type)}<b>${c.n}</b><small>#${g.num} · ${RAR[g.rarity]}</small></span>`;
 }
-const art = g => g.num ? nftCard(g) : `<span class="plain">${sv(CAT[g.type].a)}<b>${CAT[g.type].n}</b></span>`;
+const art = g => g.num ? nftCard(g) : `<span class="plain">${pic(g.type)}<b>${CAT[g.type].n}</b></span>`;
 const day = t => new Date(t).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long'});
 const tail = '<svg class="tl" viewBox="0 0 9 18" aria-hidden="true"><path d="M9 0C8.6 8 6 13 .6 16.4C-.3 17 0 18 1.2 18H9z"/></svg>';
 let gifts = {}, stars = null;
@@ -453,12 +455,12 @@ async function shop(peer) {
   const keys = Object.keys(CAT).filter(k => types[k] && (f === 'all' || (f === 'cheap' ? types[k].price <= 150 : types[k].supply <= 5000)));
   const el = modal('Отправить подарок', `<div class="center-text"><div class="mut">${peer === me.id ? 'Подарок себе' : 'Для: ' + esc(S.people[peer]?.name || '')}</div><b class="gold-text">Баланс: ⭐ ${stars}</b></div>
     <div class="chips">${[['all','Все подарки'],['cheap','До 150 ⭐'],['rare','Редкие']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
-    <div class="grid3">${keys.map(k => `<button class="tile offer" data-k="${k}">${types[k].supply <= 5000 ? '<em>редкий</em>' : ''}${sv(CAT[k].a)}<div class="cut">${CAT[k].n}</div><span class="price">⭐ ${types[k].price}</span><div class="mut">ост. ${types[k].supply - types[k].sold}</div></button>`).join('')}</div>`);
+    <div class="grid3">${keys.map(k => `<button class="tile offer bg-${k}" data-k="${k}">${types[k].supply <= 5000 ? '<em>редкий</em>' : ''}${pic(k)}<div class="cut">${CAT[k].n}</div><span class="price">⭐ ${types[k].price}</span><div class="mut">ост. ${types[k].supply - types[k].sold}</div></button>`).join('')}</div>`);
   el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { shop.filter = b.dataset.f; shop(peer); });
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => confirmGift(peer, b.dataset.k, types[b.dataset.k].price));
 }
 function confirmGift(peer, kind, price) {
-  const el = modal(CAT[kind].n, `<div class="gift">${sv(CAT[kind].a)}</div><input maxlength="200" placeholder="Подпись к подарку"><button class="btn gold" ${stars < price ? 'disabled' : ''}>${stars < price ? 'Не хватает звёзд' : 'Отправить за ' + price + ' ⭐'}</button>`);
+  const el = modal(CAT[kind].n, `<div class="gift stage">${pic(kind)}</div><input maxlength="200" placeholder="Подпись к подарку"><button class="btn gold" ${stars < price ? 'disabled' : ''}>${stars < price ? 'Не хватает звёзд' : 'Отправить за ' + price + ' ⭐'}</button>`);
   const btn = el.querySelector('.btn.gold');
   btn.onclick = async () => {
     btn.disabled = true;

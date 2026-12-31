@@ -156,7 +156,9 @@ const peerOf = m => m.sender === me.id ? m.recipient : m.sender;
 async function load() {
   const {data, error} = await db.from('messages').select('*').order('id', {ascending: false}).limit(1000);
   if (error) return fail(error);
-  S.msgs = data.reverse();
+  const h = await db.from('hidden').select('message_id').eq('user_id', me.id);
+  hidden = new Set((h.data || []).map(x => x.message_id));
+  S.msgs = data.reverse().filter(m => !hidden.has(m.id));
   await people([me.id, ...S.msgs.map(peerOf)]);
   gifts = {};
   await loadGifts([...S.msgs, ...Object.values(S.people).map(p => ({gift_id: p.worn}))]);
@@ -166,6 +168,7 @@ async function load() {
 }
 async function onChange(p) {
   if (!me) return;
+  if (p.eventType !== 'DELETE' && hidden.has(p.new.id)) return;
   if (p.eventType === 'DELETE') S.msgs = S.msgs.filter(m => m.id !== p.old.id);
   else {
     await people([peerOf(p.new)]);
@@ -199,8 +202,9 @@ function toast(text) {
 
 /* ---------- photos, voice, reactions ---------- */
 let reacts = [], links = {}, rec = null, player = new Audio(), playing = null;
-const EMOJI = ['👍','❤️','🔥','😂','😮','🎉'];
-const needSql = e => /bucket|reactions|media|schema cache|does not exist|premium/i.test(e.message) ? 'Сначала выполните stage6.sql в Supabase' : e.message;
+const EMOJI = ['🤣','❤️','👍','👎','🔥','🥰','👏','😂','😮','🎉'];
+let hidden = new Set();
+const needSql = e => /forward_message|pin_message|hidden|emoji_check/.test(e.message) ? 'Сначала выполните stage8.sql в Supabase' : /bucket|reactions|media|schema cache|does not exist|premium/i.test(e.message) ? 'Сначала выполните stage6.sql в Supabase' : e.message;
 async function loadMedia(rows) {
   const need = rows.filter(m => m.media && !(links[m.media]?.at > Date.now() - 3000000)).map(m => m.media);
   if (!need.length) return;
@@ -690,6 +694,15 @@ function chat() {
   $('textarea').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } };
   feed(true);
 }
+const tick = read => `<svg class="tick" viewBox="0 0 22 12" role="img" aria-label="${read ? 'прочитано' : 'отправлено'}"><path d="${read ? 'M1 6.500l4 4L14 1.500M9 9l1.500 1.500L20 1.500' : 'M5 6.500l4 4L18 1.500'}"/></svg>`;
+function pinBar(msgs) {
+  document.querySelector('.pinbar')?.remove();
+  const m = [...msgs].reverse().find(x => x.pinned); if (!m) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pinbar';
+  b.innerHTML = `<b>Закреплённое сообщение</b><span class="cut">${esc(m.body)}</span>`;
+  b.onclick = () => document.querySelector(`.feed [data-id="${m.id}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'});
+  $('.feed').before(b);
+}
 function feed(down) {
   const el = $('.feed'); if (!el || !S.peer) return;
   const stick = down || el.scrollHeight - el.scrollTop - el.clientHeight < 100;
@@ -700,16 +713,16 @@ function feed(down) {
     const sep = d !== prev ? `<div class="day">${d}</div>` : ''; prev = d;
     const next = msgs[i + 1], end = !next || next.sender !== m.sender || day(next.created_at) !== d;
     const g = m.gift_id && gifts[m.gift_id], c = g && CAT[g.type];
-    if (c) return sep + `<div class="service" data-gift="${g.id}" data-id="${m.id}"><div class="mut">${out ? 'Вы отправили подарок' : esc(S.people[m.sender]?.name || '') + ' дарит вам подарок'}</div>${art(g)}${m.body !== '🎁 Подарок' ? `<p>${esc(m.body)}</p>` : ''}<span class="view-btn">Посмотреть</span><div class="mut">${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</div></div>`;
-    return sep + `<div role="button" tabindex="0" class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}${content(m)}${chips(m)}<span class="meta">${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</span>${end ? tail : ''}</div>`;
+    if (c) return sep + `<div class="service" data-gift="${g.id}" data-id="${m.id}"><div class="mut">${out ? 'Вы отправили подарок' : esc(S.people[m.sender]?.name || '') + ' дарит вам подарок'}</div>${art(g)}${m.body !== '🎁 Подарок' ? `<p>${esc(m.body)}</p>` : ''}<span class="view-btn">Посмотреть</span><div class="mut">${hm(m.created_at)}${out ? tick(m.read_at) : ''}</div></div>`;
+    return sep + `<div role="button" tabindex="0" class="msg ${out ? 'out' : ''} ${end ? 'end' : ''}" data-id="${m.id}">${m.forwarded_from ? `<span class="fwd">Переслано от <b>${esc(m.forwarded_from)}</b></span>` : ''}${q ? `<span class="quote cut">${esc(q.body.slice(0, 80))}</span>` : ''}${content(m)}${chips(m)}<span class="meta">${m.pinned ? '📌 ' : ''}${m.edited_at ? 'изменено ' : ''}${hm(m.created_at)}${out ? tick(m.read_at) : ''}</span>${end ? tail : ''}</div>`;
   }).join('');
+  pinBar(msgs);
   el.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => giftView(+b.dataset.gift, +b.dataset.id));
   el.querySelectorAll('.msg').forEach(b => b.onclick = e => {
     const chip = e.target.closest('[data-react]'), play = e.target.closest('[data-play]');
     if (chip) return react(+b.dataset.id, chip.dataset.react);
     if (play) return togglePlay(play.dataset.play);
-    if (e.target.matches('.photo') && S.sel !== +b.dataset.id) { S.sel = +b.dataset.id; extra(); return viewPhoto(e.target.src); }
-    S.sel = +b.dataset.id; extra();
+    tapY = e.clientY; S.sel = +b.dataset.id; extra();
   });
   if (stick) el.scrollTop = el.scrollHeight;
   if (!document.hidden && msgs.some(m => m.recipient === me.id && !m.read_at)) db.rpc('mark_read', {peer: S.peer}).then(({error}) => {
@@ -717,33 +730,79 @@ function feed(down) {
     msgs.forEach(m => { if (m.recipient === me.id) m.read_at ||= new Date().toISOString(); }); list();
   });
 }
+let tapY = 0;
+const mi = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const MI = {
+  reply: mi('<path d="M9 6L4 11l5 5M4 11h10a6 6 0 016 6v1"/>'), copy: mi('<rect x="9" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/>'),
+  forward: mi('<path d="M15 6l5 5-5 5M20 11H10a6 6 0 00-6 6v1"/>'), pin: mi('<path d="M14 3l7 7-3 1-4 4-.500 5-9.500-9.500 5-.500 4-4zM8.500 15.500L3 21"/>'),
+  edit: mi('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'), del: mi('<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'),
+  report: mi('<path d="M5 21V4h13l-3 4 3 4H5"/>')
+};
 function extra() {
   const el = $('#extra'), m = S.msgs.find(x => x.id === (S.sel || S.edit || S.reply));
+  $('.compose')?.classList.toggle('editing', !!S.edit);
   if (!m) { el.innerHTML = ''; return; }
-  const out = m.sender === me.id;
+  const out = m.sender === me.id, item = (a, t, red) => `<button data-a="${a}" class="${red ? 'red' : ''}">${MI[a]}<span>${t}</span></button>`;
   el.innerHTML = S.sel
-    ? `<div class="menu"><div class="emojis">${EMOJI.map(e => `<button data-e="${e}">${e}</button>`).join('')}</div><button data-a="reply">Ответить</button><button data-a="copy">Копировать</button>${out ? '' : '<button data-a="report">Пожаловаться</button>'}${out && !m.media ? '<button data-a="edit">Изменить</button>' : ''}${out ? '<button data-a="del" style="color:#e53935">Удалить</button>' : ''}<button data-a="close">Закрыть</button></div>`
-    : `<div class="ctx"><div class="grow cut mut">${S.edit ? 'Редактирование' : 'Ответ'}: ${esc(m.body)}</div><button data-a="close">✕</button></div>`;
+    ? `<div class="pop"><div class="popbox"><div class="emojis">${EMOJI.map(e => `<button data-e="${e}">${e}</button>`).join('')}</div>
+      <div class="plist">${out ? `<div class="seenline">${tick(m.read_at)} ${m.read_at ? 'Прочитано ' + hm(m.read_at) : 'Отправлено'}</div>` : ''}
+      ${m.media_type === 'image' ? `<button data-a="open">${MI.copy}<span>Открыть фото</span></button>` : ''}${item('reply', 'Ответить')}${m.media ? '' : item('copy', 'Копировать')}${item('forward', 'Переслать')}${item('pin', m.pinned ? 'Открепить' : 'Закрепить')}${out && !m.media ? item('edit', 'Изменить') : ''}${out ? '' : item('report', 'Пожаловаться')}${item('del', 'Удалить', true)}</div></div></div>`
+    : `<div class="ctx">${MI[S.edit ? 'edit' : 'reply']}<div class="grow cut"><b>${S.edit ? 'Редактирование' : 'Ответ'}</b><div class="mut cut">${esc(m.body)}</div></div><button data-a="close" aria-label="Отмена">✕</button></div>`;
+  const pop = el.querySelector('.pop');
+  if (pop) {
+    const box = pop.firstElementChild;
+    box.style.top = Math.max(8, Math.min(tapY - 80, innerHeight - box.offsetHeight - 8)) + 'px';
+    pop.onclick = e => { if (e.target === pop) { S.sel = null; extra(); } };
+  }
   el.querySelectorAll('button').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
     if (b.dataset.e) { S.sel = null; extra(); return react(m.id, b.dataset.e); }
-    if (a === 'del') {
-      if (!confirm('Удалить сообщение у обоих?')) return;
-      const {error} = await db.from('messages').delete().eq('id', m.id);
-      if (error) return fail(error);
-      if (m.media) db.storage.from('media').remove([m.media]);
-      S.msgs = S.msgs.filter(x => x.id !== m.id); feed(); list();
+    if (a === 'close' && S.edit) $('textarea').value = '';
+    S.sel = S.edit = S.reply = null;
+    if (a === 'reply') S.reply = m.id;
+    if (a === 'edit') { S.edit = m.id; $('textarea').value = m.body; }
+    extra();
+    if (a === 'reply' || a === 'edit') { const t = $('textarea'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    if (a === 'copy') navigator.clipboard?.writeText(m.body).then(() => toast('Скопировано')).catch(() => {});
+    if (a === 'open') viewPhoto(links[m.media]?.url || '');
+    if (a === 'forward') forwardWindow(m);
+    if (a === 'del') deleteWindow(m);
+    if (a === 'pin') {
+      const {error} = await db.rpc('pin_message', {mid: m.id, state: !m.pinned});
+      if (error) return toast(needSql(error));
+      upsert({...m, pinned: !m.pinned}); feed();
     }
     if (a === 'report' && confirm('Отправить это сообщение владельцу как жалобу?')) {
       const {error} = await db.rpc('report', {mid: m.id});
       toast(error ? 'Жалобы заработают после stage4.sql' : 'Жалоба отправлена');
     }
-    if (a === 'copy') navigator.clipboard?.writeText(m.body).catch(() => {});
-    if (a === 'close' && S.edit) $('textarea').value = '';
-    S.sel = S.edit = S.reply = null;
-    if (a === 'reply') S.reply = m.id;
-    if (a === 'edit') { S.edit = m.id; $('textarea').value = m.body; }
-    extra(); if (a === 'reply' || a === 'edit') $('textarea').focus();
+  });
+}
+function deleteWindow(m) {
+  const el = modal('Удалить сообщение', `${m.sender === me.id ? '<button class="btn" data-d="all">Удалить у всех</button>' : ''}<button class="btn soft" data-d="me">Удалить только у меня</button>`, false);
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+    const all = b.dataset.d === 'all';
+    const {error} = all ? await db.from('messages').delete().eq('id', m.id) : await db.from('hidden').insert({message_id: m.id});
+    if (error) return toast(needSql(error));
+    if (all && m.media) db.storage.from('media').remove([m.media]);
+    if (!all) hidden.add(m.id);
+    closeModal(); S.msgs = S.msgs.filter(x => x.id !== m.id); feed(); list();
+  });
+}
+function forwardWindow(m) {
+  const ids = [me.id, ...contactIds()];
+  const el = modal('Переслать', `<div class="group">${ids.map(i => person(i, i === me.id ? 'Избранное' : '@' + S.people[i].username)).join('')}</div>`);
+  el.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => {
+    const peer = b.dataset.id; let path = null;
+    closeModal(); toast('Пересылаем…');
+    if (m.media) {
+      path = `${me.id}/${peer}/${Date.now()}.${m.media.split('.').pop()}`;
+      const c = await db.storage.from('media').copy(m.media, path);
+      if (c.error) return toast(needSql(c.error));
+    }
+    const {data, error} = await db.rpc('forward_message', {mid: m.id, peer, path});
+    if (error) return toast(needSql(error));
+    await loadMedia([data]); upsert(data); S.tab = 'chats'; view(); openChat(peer); toast('Переслано');
   });
 }
 let sending = false;

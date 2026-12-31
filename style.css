@@ -144,7 +144,7 @@ canvas.g3d{display:block;width:92px;height:92px;margin:0 auto;filter:drop-shadow
 .seg{display:flex;gap:4px;width:max-content;margin:14px auto;padding:5px;border:1px solid var(--line);border-radius:30px;background:var(--card)}
 .seg button{padding:10px 18px;border-radius:24px;color:var(--mut);font-weight:600}.seg button.on{background:#8883;color:var(--tx)}
 .shop .price{color:#e8a22c;background:radial-gradient(circle at 12% 30%,#ffc54f 1px,transparent 2px),radial-gradient(circle at 80% 75%,#ffc54f 1px,transparent 2px),radial-gradient(circle at 90% 22%,#ffc54f .8px,transparent 1.8px),radial-gradient(circle at 26% 80%,#ffc54f .8px,transparent 1.8px),#e8a22c26;padding:6px 14px;border-radius:20px;font-weight:700}
-.shop canvas.g3d{width:104px;height:104px;max-width:100%;filter:saturate(1.25) brightness(1.06)}
+.shop canvas.g3d{width:84px;height:84px;max-width:100%;filter:saturate(1.25) brightness(1.06)}
 .calm .sparks i{animation:none}
 
 /* живая звезда */
@@ -162,3 +162,16 @@ canvas.g3d{display:block;width:92px;height:92px;margin:0 auto;filter:drop-shadow
 .compose .send,#recbar .send{width:54px;height:54px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center}.send svg{width:28px;height:28px;color:#fff}
 .compose .send .plane{display:none}.compose:not(:has(textarea:placeholder-shown)) .send .plane{display:block}.compose:not(:has(textarea:placeholder-shown)) .send .mic{display:none}
 .picker{width:100%;display:grid;grid-template-columns:repeat(8,1fr);max-height:180px;overflow:auto}.picker button{font-size:26px;padding:6px 0}
+
+/* меню сообщения */
+.pop{position:fixed;inset:0;z-index:20;background:#0006}.popbox{position:absolute;left:12px;right:12px;max-width:340px;margin:0 auto;display:grid;gap:8px;justify-items:start}
+.pop .emojis{display:flex;justify-content:flex-start;overflow-x:auto;width:100%;background:var(--card);border-radius:30px;padding:4px 8px;font-size:30px}.pop .emojis button{flex:none;min-width:46px;min-height:48px;padding:0}
+.plist{background:var(--card);border-radius:14px;min-width:250px;overflow:hidden;box-shadow:0 8px 30px #0006}
+.plist button{display:flex;align-items:center;gap:18px;width:100%;padding:12px 18px;text-align:left;font-size:16px}.plist button:active{background:#8882}.plist svg{width:23px;height:23px;flex:none}.plist .red{color:#e5484d}
+.seenline{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:6px solid #8882;color:var(--mut)}
+.ctx>svg{width:24px;height:24px;color:var(--acc);flex:none}.ctx b{color:var(--acc)}.ctx button{min-width:44px;min-height:44px}
+.compose.editing .send svg{display:none!important}.compose.editing .send::after{content:'✓';font-size:28px;color:#fff;font-weight:700}
+.tick{display:inline-block;width:19px;height:11px;margin-left:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}
+.react{font-size:20px;padding:4px 11px;border-radius:20px;line-height:1.3}
+.fwd{display:block;font-size:13px;color:var(--acc);margin-bottom:2px}.msg.out .fwd{color:inherit;opacity:.85}
+.pinbar{display:grid;text-align:left;width:100%;padding:6px 14px;border-left:3px solid var(--acc);background:var(--bg);font-size:13px;min-width:0}.pinbar b{color:var(--acc)}

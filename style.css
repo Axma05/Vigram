@@ -214,3 +214,7 @@ video.photo{background:#000}.file{display:flex;align-items:center;gap:8px;color:
 #call .who{position:relative;display:grid;justify-items:center;gap:6px;text-shadow:0 1px 6px #000}.cbtns{position:relative;display:flex;gap:26px}
 .cbtns button{display:grid;justify-items:center;gap:6px;font-size:26px;color:#fff}.cbtns button{width:76px;height:76px;border-radius:50%;background:#fff2;align-content:center}.cbtns span{font-size:11px}.cbtns .yes{background:#2fbf5b}.cbtns .no{background:#e5484d}.cbtns .off{opacity:.45}
 .callbtn{font-size:19px}
+/* боты */
+.cmds{display:flex;gap:6px;overflow-x:auto;padding:4px 10px}.cmds button{flex:none;background:var(--in);border-radius:16px;padding:7px 14px;color:var(--acc);font-weight:600}
+.msg span{white-space:pre-wrap}#modal textarea{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit}
+.compose.botform .send .plane{display:block!important}

@@ -49,7 +49,7 @@ function groupsStop() {
 }
 function openGroup(id) {
   closeModal(); stopRecord(false);
-  S.peer = null; S.group = id; G.posts = []; G.reply = G.edit = null;
+  S.peer = S.bot = null; S.group = id; G.posts = []; G.reply = G.edit = null;
   chat(); list(); postsLoad(true);
 }
 

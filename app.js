@@ -128,6 +128,7 @@ function auth() {
 function stop() {
   groupsStop();
   callsStop();
+  botsStop();
   clearInterval(pinger);
   if (channel) db.removeChannel(channel);
   if (reactChannel) db.removeChannel(reactChannel);
@@ -144,7 +145,7 @@ async function start() {
     .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, onChange)
     .subscribe(status => { if (status === 'SUBSCRIBED') load(); });
   reactChannel = db.channel('reacts-' + me.id).on('postgres_changes', {event: '*', schema: 'public', table: 'reactions'}, () => loadReactions()).subscribe();
-  view(); chat(); groupsStart(); callsStart(); await load(); view(); await wallet_refresh();
+  view(); chat(); groupsStart(); callsStart(); botsLoad(); await load(); view(); await wallet_refresh();
   presence();
 }
 async function people(ids) {
@@ -338,7 +339,7 @@ function view() {
   if (S.tab === 'settings') el.innerHTML = `<div class="scroll">${head}
     <div class="group">${row('account', '#2f8fe0', 'user', 'Аккаунт', 'Фото, имя, «О себе»')}${row('look', '#f29a1f', 'brush', 'Настройки чатов', 'Тема, углы сообщений')}${row('saved', '#3a9be8', 'save', 'Избранное', 'Ваши заметки')}</div>
     <div class="group">${row('privacy', '#3fb950', 'lock', 'Конфиденциальность', 'Смена пароля')}${row('notify', '#e5484d', 'bell', 'Уведомления', 'Звук и оповещения')}${row('datamem', '#4a7dff', 'data', 'Данные и память', 'Настройки на этом устройстве')}${row('devices', '#2bb5c9', 'device', 'Устройства', 'Завершить другие сеансы')}${row('energy', '#e8602c', 'bolt', 'Энергосбережение', 'Анимации')}</div>
-    <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}</div>
+    <div class="group">${row('stars', '#f0a020', 'star', 'Звёзды Vigram', 'Баланс и история')}${row('gift', '#f07a2a', 'gift', 'Отправить подарок', 'Себе или контакту')}${row('bots', '#2bb5c9', 'device', 'Боты', 'VigBot и свои боты')}</div>
     <div class="group">${row('help', '#8b63d9', 'help', 'Вопросы о Vigram', 'Как пользоваться')}</div>
     ${S.admin ? `<div class="group">${row('admin', '#d4a017', 'lock', 'Панель владельца', 'Пользователи и жалобы')}</div>` : ''}
     <div class="group">${row('out', '#e5484d', 'out', 'Выйти', 'Из этого аккаунта')}</div></div>`;
@@ -360,6 +361,7 @@ function act(a) {
   if (a === 'admin') adminWindow();
   ({account: accountWindow, privacy: privacyWindow, notify: notifyWindow, datamem: dataWindow, devices: devicesWindow, energy: energyWindow, help: helpWindow})[a]?.();
   if (a === 'saved') openChat(me.id);
+  if (a === 'bots') botsWindow();
   if (a === 'out') db.auth.signOut();
 }
 const contactIds = () => [...new Set(S.msgs.map(peerOf))].filter(id => id !== me.id && S.people[id]).sort((a, b) => S.people[a].name.localeCompare(S.people[b].name, 'ru'));
@@ -682,6 +684,7 @@ function list() {
       <span class="grow"><div class="row"><b class="cut grow">${esc(title(p))}${badge(p)}</b><span class="mut">${pins.has(id) ? '📌 ' : ''}${!S.q && last[id] ? hm(last[id].created_at) : ''}</span></div><div class="cut mut">${esc(S.q ? '@' + p.username : preview(last[id]?.body))}</div></span>${unread ? `<span class="badge">${unread}</span>` : ''}</button>`;
   }).join('') || `<p class="mut" style="text-align:center;padding:16px">${S.q ? 'Никого не найдено' : 'Чатов пока нет. Найдите друга по логину.'}</p>`);
   groupList(el);
+  botList(el);
   if (archRow) $('#arch').onclick = () => { S.archive = !S.archive; list(); };
   el.querySelectorAll('.item[data-id]').forEach(b => b.oncontextmenu = e => { e.preventDefault(); chatMenu(b.dataset.id); });
   el.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => { S.peer = b.dataset.id; S.reply = S.edit = S.sel = null; chat(); list(); });
@@ -706,6 +709,8 @@ const IC = {
   plane: '<svg class="plane" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.500q-.3-1.500 1.200-1L21 11q1.500 1 0 2L4.200 20.500q-1.500.5-1.200-1L4.800 14 14 12 4.800 10z"/></svg>'
 };
 function chat() {
+  if (S.bot && (S.peer || S.group)) S.bot = null;
+  if (S.bot) return botChat();
   if (S.group && S.peer) S.group = null;
   if (S.group) return groupChat();
   const el = $('.chat'), p = S.people[S.peer];

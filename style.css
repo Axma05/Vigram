@@ -266,3 +266,7 @@ select{background:var(--bg,#111);color:var(--acc);border:0;border-radius:8px;pad
 .prog{display:flex;gap:4px}.prog i{flex:1;height:3px;border-radius:2px;background:#fff4}.prog i.on{background:#fff}
 .qr{background:#fff;border-radius:16px;max-width:260px;margin:0 auto}.qr svg{display:block;width:100%;height:auto}
 textarea#lt{width:100%;border-radius:14px;padding:10px;background:#8882;border:0;color:inherit;font:inherit}
+/* единые значки */
+.vw{display:inline-flex;vertical-align:-.22em;margin-right:.3em}.vw:only-child{margin:0}.vw .ico{width:1.25em;height:1.25em}
+.ib .vw .ico,.bar>button .vw .ico{width:24px;height:24px}.fab .vw .ico{width:28px;height:28px}.av .vw .ico{width:1.4em;height:1.4em}.tiles i .vw .ico{width:24px;height:24px}
+.sq .ico{width:22px;height:22px}.nav .ico{width:26px;height:26px}svg.vi.mic,svg.vi.plane{fill:none}

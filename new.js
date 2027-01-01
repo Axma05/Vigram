@@ -356,7 +356,7 @@ view = () => {
   if (S.tab === 'chats') storyBar();
   const acc = S.tab === 'settings' && document.querySelector('.view [data-act=account]');
   if (acc) {
-    acc.closest('.group').insertAdjacentHTML('beforeend', sqRow('acc', '#8b5cf6', 'contacts', 'Аккаунты') + sqRow('qr', '#2bb5c9', 'device', 'Мой QR-код'));
+    acc.closest('.group').insertAdjacentHTML('beforeend', sqRow('acc', '#8b5cf6', 'contacts', 'Аккаунты') + sqRow('qr', '#2bb5c9', 'qr', 'Мой QR-код'));
     document.querySelector('.view [data-k=acc]').onclick = accountsWindow;
     document.querySelector('.view [data-k=qr]').onclick = () => qrWindow(S.people[me.id]);
   }

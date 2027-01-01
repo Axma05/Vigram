@@ -270,3 +270,7 @@ textarea#lt{width:100%;border-radius:14px;padding:10px;background:#8882;border:0
 .vw{display:inline-flex;vertical-align:-.22em;margin-right:.3em}.vw:only-child{margin:0}.vw .ico{width:1.25em;height:1.25em}
 .ib .vw .ico,.bar>button .vw .ico{width:24px;height:24px}.fab .vw .ico{width:28px;height:28px}.av .vw .ico{width:1.4em;height:1.4em}.tiles i .vw .ico{width:24px;height:24px}
 .sq .ico{width:22px;height:22px}.nav .ico{width:26px;height:26px}svg.vi.mic,svg.vi.plane{fill:none}
+/* обои и шрифт */
+.msg{font-size:var(--fs,16px)}
+:root[data-wall] .feed,:root[data-wall] .preview{background:var(--wall) center/cover no-repeat,var(--chat)}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.walls button{aspect-ratio:3/4;border-radius:12px;border:1px solid var(--line);font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding:6px;color:#fff;text-shadow:0 1px 3px #000}

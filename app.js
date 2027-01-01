@@ -30,7 +30,7 @@ const CAT = {
 
 const hue = id => [...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 7;
 const photo = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.avatar || '') ? `<img src="${p.avatar}" alt="">` : '';
-const avatar = (p, big) => p.id === me.id && !big ? '<span class="av c0">★</span>' : `<span class="av c${hue(p.id)} ${big ? 'lg' : ''}">${photo(p) || esc(p.name[0].toUpperCase())}</span>`;
+const avatar = (p, big) => `<span class="av c${hue(p.id)} ${big ? 'lg' : ''}">${photo(p) || esc(p.name[0].toUpperCase())}</span>`;
 const flag = k => store('vigram.' + k) === '1';
 const chatSet = k => { try { return new Set(JSON.parse(store(`vigram.${k}.${me.id}`) || '[]')); } catch (e) { return new Set(); } };
 const toggleSet = (k, id) => { const x = chatSet(k); x.delete(id) || x.add(id); store(`vigram.${k}.${me.id}`, JSON.stringify([...x])); };

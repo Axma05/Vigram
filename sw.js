@@ -1,6 +1,6 @@
 // Быстрый запуск: приложение открывается из кэша, новая версия скачивается целиком в фоне
-const C = 'vigram-v27';
-const FILES = ['./', 'index.html', 'style.css', 'config.js', 'gifts3d.js', 'groups.js', 'profile.js', 'calls.js', 'bots.js', 'app.js', 'ui.js', 'extra.js', 'new.js', 'look.js', 'icons.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const C = 'vigram-v28';
+const FILES = ['./', 'index.html', 'style.css', 'config.js', 'gifts3d.js', 'groups.js', 'profile.js', 'calls.js', 'bots.js', 'app.js', 'ui.js', 'extra.js', 'new.js', 'look.js', 'pack12.js', 'icons.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

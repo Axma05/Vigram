@@ -544,7 +544,7 @@ async function starsWindow() {
   const tab = starsWindow.tab || 'all';
   const rows = (data || []).filter(t => tab === 'all' || (tab === 'in') === (t.amount > 0));
   const el = modal('Звёзды Vigram', `<div class="bigstar"><i class="st"></i></div><h2 class="center-text">Звёзды Vigram</h2><div class="mut center-text">Игровая валюта для подарков. Настоящие деньги не списываются.</div>
-    <div class="group pad center-text"><div class="big">⭐ ${stars}</div><div class="mut">Ваш баланс</div><div class="cap">Пополнить</div><div class="grid2">${[100,500,2500,10000].map(n => `<button class="btn" data-n="${n}">+ ${n} ⭐</button>`).join('')}</div></div>
+    <div class="group pad center-text"><div class="big">⭐ ${stars}</div><div class="mut">Ваш баланс</div><div class="mut">Звёзды выдаёт владелец Vigram.</div></div>
     <div class="chips">${[['all','Все операции'],['in','Зачисления'],['outg','Списания']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
     <div class="group pad">${rows.map(t => `<div class="row line"><span class="grow">${esc(t.title)}<div class="mut">${day(t.created_at)}, ${hm(t.created_at)}</div></span><b class="${t.amount > 0 ? 'plus' : 'minus'}">${t.amount > 0 ? '+' : ''}${t.amount} ⭐</b></div>`).join('') || '<div class="mut center-text">Пока пусто</div>'}</div>`);
   el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { starsWindow.tab = b.dataset.f; starsWindow(); });

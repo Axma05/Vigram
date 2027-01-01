@@ -1,11 +1,10 @@
-// Сначала сеть, при отсутствии сети берём сохранённую копию
-const C = 'vigram-v24';
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Быстрый запуск: приложение открывается из кэша, новая версия скачивается целиком в фоне
+const C = 'vigram-v25';
+const FILES = ['./', 'index.html', 'style.css', 'config.js', 'gifts3d.js', 'groups.js', 'profile.js', 'calls.js', 'bots.js', 'app.js', 'ui.js', 'extra.js', 'new.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request)));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('.well-known')) return;
+  e.respondWith(caches.match(e.request, {ignoreSearch: true, cacheName: C}).then(hit => hit || fetch(e.request)));
 });

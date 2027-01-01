@@ -55,7 +55,8 @@ async function qrLink(url) {
   const q = qrcode(0, 'M'); q.addData(url); q.make();
   sheet('QR-код', `<div class="qr">${q.createSvgTag({cellSize: 6, margin: 12, scalable: true})}</div>`);
 }
-const linkCard = url => `<div class="cap">Ссылка-приглашение</div><div class="ucardx pad2"><div class="linkbox"><span class="grow cut">${esc(url)}</span><button type="button" class="ib" data-k="more" aria-label="Ещё">${vi(V.dots)}</button></div><div class="row"><button type="button" class="btn grow" data-k="copy">Скопировать</button><button type="button" class="btn grow" data-k="share">Поделиться</button></div></div>`;
+const shortLink = u => 'Приглашение · ' + (new URL(u).searchParams.get('join') || '').slice(0, 8);
+const linkCard = url => `<div class="cap">Ссылка-приглашение</div><div class="ucardx pad2"><div class="linkbox"><span class="grow cut">${esc(shortLink(url))}</span><button type="button" class="ib" data-k="more" aria-label="Ещё">${vi(V.dots)}</button></div><div class="row"><button type="button" class="btn grow" data-k="copy">Скопировать</button><button type="button" class="btn grow" data-k="share">Поделиться</button></div></div>`;
 const linkActions = (id, url, redraw) => ({
   copy: () => copyText(url), share: () => shareText(url),
   more: () => { const m = sheet('Ссылка', `<div class="group"><button class="set" data-k="qr">Получить QR-код</button><button class="set red" data-k="reset">Сбросить ссылку</button></div>`); onK(m, {qr: () => qrLink(url), reset: async () => { if (await inviteUrl(id, true)) redraw(); }}); }
@@ -88,7 +89,7 @@ groupInfo = async id => {
   const tile = (k, icon, name) => `<button type="button" data-k="${k}">${vi(V[icon])}<span>${name}</span></button>`;
   const el = page('', `<div class="uhead">${gAv(c, true)}<h2>${esc(c.title)}</h2><div class="mut">${!group && c.username ? 'публичный канал' : count(data.length, group)}</div></div>
     <div class="utiles">${tile('chat', 'talk', 'Чат')}${pub || url ? tile('share', 'forward', 'Поделиться') : ''}${tile('leave', 'out', 'Покинуть')}</div>
-    ${c.about || c.username || url ? `<div class="ucardx">${c.about ? `<div class="uinfo2">${esc(c.about)}<small>Описание</small></div>` : ''}${c.username || url ? `<div class="uinfo2 row"><span class="grow cut">${esc(c.username ? '@' + c.username : url)}<small>${c.username ? 'Публичный адрес' : 'Ссылка-приглашение'}</small></span><button type="button" class="ib" data-k="qr" aria-label="QR-код">${vi(V.qr)}</button></div>` : ''}</div>` : ''}
+    ${c.about || c.username || url ? `<div class="ucardx">${c.about ? `<div class="uinfo2">${esc(c.about)}<small>Описание</small></div>` : ''}${c.username || url ? `<div class="uinfo2 row"><span class="grow cut">${esc(c.username ? '@' + c.username : shortLink(url))}<small>${c.username ? 'Публичный адрес' : 'Ссылка-приглашение'}</small></span><button type="button" class="ib" data-k="qr" aria-label="QR-код">${vi(V.qr)}</button></div>` : ''}</div>` : ''}
     ${group ? `<div class="ucardx">${canAdd ? uRow('add', 'plus', 'Добавить участников') : ''}${data.map(x => memberRow(x, id)).join('')}</div>`
       : boss ? `<div class="ucardx">${uRow('mem', 'contacts', 'Подписчики', data.length)}${uRow('adm', 'star', 'Администраторы', data.filter(x => x.role !== 'member').length)}${uRow('edit', 'gear', 'Настройки канала')}</div>` : ''}`);
   const bar = document.querySelector('#modal .bar');

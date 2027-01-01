@@ -222,10 +222,9 @@ if (wantChat) sessionStorage.setItem('vigram.chat', wantChat);
 const cBoot = setInterval(async () => {
   const u = sessionStorage.getItem('vigram.chat');
   if (!u) return clearInterval(cBoot);
-  if (!me || !S.people[me.id] || !document.querySelector('.view')) return;
+  if (!me || !S.people[me.id] || !G.ready || !document.querySelector('.view')) return;
   clearInterval(cBoot); sessionStorage.removeItem('vigram.chat'); history.replaceState(null, '', location.pathname);
-  const {data} = await db.from('chats').select('*').eq('username', u);
-  const c = data?.[0]; if (!c) return toast('Чат не найден');
-  if (!gById(c.id)) { const r = await db.rpc('join_chat', {c: c.id}); if (r.error) return toast(gErr(r.error)); await groupsLoad(); }
-  openGroup(c.id);
+  const {data} = await db.from('chats').select('*').eq('username', u.toLowerCase());
+  const c = data?.[0]; if (!c) return toast('Канал не найден');
+  if (gById(c.id)) openGroup(c.id); else previewChat(c);
 }, 600);

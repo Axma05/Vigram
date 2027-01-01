@@ -93,7 +93,7 @@ function newChatWindow() {
   const ids = contactIds();
   const el = modal('Создать', `<div class="chips"><button class="on" data-k="group">Группа</button><button data-k="channel">Канал</button></div>
     <div class="cap">Название</div><input id="gt" maxlength="64" placeholder="Как назовём?">
-    <div class="cap">Публичный адрес (необязательно)</div><input id="gu" maxlength="32" autocapitalize="off" placeholder="например my_group">
+    <div class="cap">Публичный адрес (необязательно)</div><input id="gu" maxlength="32" autocapitalize="off" placeholder="например my_channel">
     <div class="mut">С адресом любой сможет найти и вступить. Без адреса вход только по приглашению.</div>
     <div class="cap">Участники</div><div class="group">${ids.map(i => `<label class="set">${avatar(S.people[i])}<span class="grow">${esc(S.people[i].name)}</span><input type="checkbox" value="${esc(i)}"></label>`).join('') || '<p class="mut center-text">Добавить людей можно потом</p>'}</div>
     <button class="btn" id="make">Создать</button>`);

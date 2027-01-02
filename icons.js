@@ -59,7 +59,7 @@ const ONLY = new RegExp(`^\\s*(${CHARS})\\uFE0F?❚?\\s*$`, 'u'), LEAD = new Reg
 const BODY = /^(📷 Фото|🎤 Голосовое сообщение|🎬 Видео|⏺ Видеосообщение|📞 Звонок|📹 Видеозвонок|📸 Отметил|📊 )/;
 const mark = k => { const s = document.createElement('span'); s.className = 'vw'; s.innerHTML = S_(k); return s; };
 function iconText(t) {
-  const el = t.parentElement, v = t.data; if (!el || !v.trim() || el.closest('.picker, .emojis, .board, .react, [data-e], textarea, select, svg')) return;
+  const el = t.parentElement, v = t.data; if (!el || !v.trim() || el.closest('.picker, .emojis, .board, .react, .estat, .estats, [data-e], textarea, select, svg')) return;
   if (v.trim() === '+' && el.matches('.fab, .ring > span')) return t.replaceWith(mark('plus'));
   const inMsg = el.closest('.msg'), only = v.match(ONLY);
   if (only && el.matches('button, button i, button span:not(.cut), .av, .play, .file > span, .bar > button')) return t.replaceWith(mark(EM[only[1]]));

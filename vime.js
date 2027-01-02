@@ -66,7 +66,7 @@ groupInfo = async id => {
   if (!c?.username || !head) return;
   const url = 'vime://' + c.username;
   const card = document.createElement('div'); card.className = 'ucardx';
-  card.innerHTML = `<div class="uinfo2 row"><span class="grow cut">${esc(url)}<small>Ссылка</small></span><button type="button" class="btn">Скопировать</button></div>`;
+  card.innerHTML = `<div class="uinfo2 row"><span class="grow">${esc(url)}<small>Ссылка</small></span><button type="button" class="btn">Скопировать</button></div>`;
   (head.parentElement.querySelector('.utiles') || head).after(card);
   card.querySelector('.btn').onclick = () => copyText(url);
 };

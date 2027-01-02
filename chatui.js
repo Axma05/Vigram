@@ -125,7 +125,7 @@ editChat = (id, members) => {
     const el = page('Изменить', `<div class="ucardx pad2"><div class="row">${gAv({...c, avatar: d.pic}, true)}<input id="et" class="line-in grow" maxlength="64" value="${esc(d.name)}"></div>
         <label class="urow accent">${vi(V.camera)}<span class="grow">Выбрать фотографию</span><input type="file" accept="image/*" hidden></label><input id="ed" class="line-in" maxlength="255" placeholder="Описание (необязательно)" value="${esc(d.about)}"></div>
       <div class="ucardx">${uRow('type', group ? 'contacts' : 'bell', group ? 'Тип группы' : 'Тип канала', d.uname ? (group ? 'Публичная' : 'Публичный') : (group ? 'Частная' : 'Частный'))}</div>
-      <div class="ucardx">${uRow('react', 'smile', 'Реакции', d.react ? 'Все' : 'Выкл.')}${group ? uRow('perm', 'lock', 'Разрешения', permCount()) : ''}${uRow('link', 'clip', 'Пригласительные ссылки', '1')}${uRow('adm', 'star', 'Администраторы', members.filter(x => x.role !== 'member').length)}${uRow('mem', 'contacts', group ? 'Участники' : 'Подписчики', members.length)}${uRow('bans', 'report', 'Чёрный список')}${uRow('stats', 'data', 'Статистика')}</div>
+      <div class="ucardx">${uRow('react', 'smile', 'Реакции', d.react ? 'Все' : 'Выкл.')}${group ? uRow('perm', 'lock', 'Разрешения', permCount()) : ''}${uRow('link', 'clip', 'Пригласительные ссылки', '1')}${uRow('adm', 'star', 'Администраторы', members.filter(x => x.role !== 'member').length)}${uRow('mem', 'contacts', group ? 'Участники' : 'Подписчики', members.length)}${uRow('entry', 'save', 'Приветствие и заявки')}${uRow('reqs', 'user', 'Заявки на вступление')}${uRow('links', 'clock', 'Управление приглашениями')}${uRow('bans', 'report', 'Чёрный список')}${uRow('stats', 'data', 'Статистика')}</div>
       ${G.roles[id] === 'owner' ? `<div class="ucardx">${uRow('del', 'trash', group ? 'Удалить и покинуть группу' : 'Удалить канал', '', true)}</div>` : ''}`, save);
     el.querySelector('#et').oninput = e => d.name = e.target.value;
     el.querySelector('#ed').oninput = e => d.about = e.target.value;
@@ -134,7 +134,7 @@ editChat = (id, members) => {
       try { d.pic = await shrink(e.target.files[0]); main(); } catch (x) { fail(x); }
     };
     onK(el, {
-      type, perm, link: up(() => linkWindow(id)), adm: up(() => peopleWindow(id, true)), mem: up(() => peopleWindow(id)), bans: up(() => bansWindow(id)), stats: up(() => statsWindow(id)), del: () => leaveChat(id),
+      type, perm, link: up(() => linkWindow(id)), adm: up(() => peopleWindow(id, true)), mem: up(() => peopleWindow(id)), bans: up(() => bansWindow(id)), entry: up(() => entryWindow(id)), reqs: up(() => requestsWindow(id)), links: up(() => linksWindow(id)), stats: up(() => statsWindow(id)), del: () => leaveChat(id),
       react: b => { d.react = !d.react; b.querySelector('.val').textContent = d.react ? 'Все' : 'Выкл.'; }
     });
     /* «назад» из вложенных экранов возвращает сюда */

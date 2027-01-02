@@ -312,3 +312,14 @@ input[type=radio]{width:22px;height:22px;min-height:0;flex:none;padding:0;margin
 .owntabs{flex-wrap:wrap;justify-content:center}
 /* vime:// */
 .vime{color:#6cc0ff;text-decoration:underline;cursor:pointer;word-break:break-all}.msg.out .vime{color:inherit}.vhint.good{color:#3fb950}.vhint.bad{color:#e5484d}
+/* вступление, темы, статус, форматирование, переходы */
+.hint{margin:0 14px}
+.intro{align-self:center;width:min(290px,90%);margin:12px auto;padding:14px 16px;border-radius:18px;background:var(--card);display:grid;gap:8px;text-align:center;flex:none}.intro ul{margin:0;padding:0;list-style:none;text-align:left}.intro li::before{content:"✓ ";color:var(--acc)}.intro .pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.ucardx select{width:100%;margin-top:4px;padding:10px;border-radius:12px;background:var(--bg);color:var(--tx);border:0;font:inherit}
+.estats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.estats button{padding:10px 0;border-radius:14px;background:var(--card);font-size:22px}.estats button:first-child{font-size:14px}.estats button.on{outline:2px solid var(--acc)}.estat{margin-left:3px}
+.msg code,.line code{font-family:monospace;background:#0003;border-radius:5px;padding:0 4px}.spoiler{background:currentColor;border-radius:4px;cursor:pointer}.spoiler.shown{background:#8883;cursor:auto}
+:root[data-skin="axma"]{--bg:#0d0b14;--card:#1a1626;--chat:#08070d;--in:#1c1829;--out:#6d3fd1;--tx:#fff;--mut:#9a92b0;--line:#231e33;--hov:#201b2f;--acc:#a877ff;color-scheme:dark}
+:root[data-skin="lavender"]{--bg:#f7f5ff;--card:#ece7fb;--chat:#e4ddf8;--in:#fff;--out:#d9ccff;--tx:#17112b;--mut:#6f6790;--line:#ded7f3;--hov:#eee9fb;--acc:#7750d8;color-scheme:light}
+:root[data-skin="cyber"]{--bg:#07111c;--card:#0f1f30;--chat:#040b13;--in:#102235;--out:#0a6c74;--tx:#e8fdff;--mut:#7fa6b3;--line:#0f2436;--hov:#132a40;--acc:#22e0d0;color-scheme:dark}
+:root[data-skin="obsidian"]{--bg:#000;--card:#111113;--chat:#000;--in:#161619;--out:#33333a;--tx:#eee;--mut:#808087;--line:#1d1d21;--hov:#17171a;--acc:#b9b9c6;color-scheme:dark}
+@media (prefers-reduced-motion:no-preference){#modal .box{animation:slidein .2s ease-out}.feed{animation:fadein .2s ease-out}@keyframes slidein{from{transform:translateX(24px);opacity:.3}}@keyframes fadein{from{opacity:.2}}}

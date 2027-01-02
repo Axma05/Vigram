@@ -1,0 +1,185 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SQL для Виги</title>
+<body style="margin:0;padding:16px;font:16px sans-serif;background:#111;color:#fff">
+<button id="b" style="width:100%;padding:18px;font-size:18px;border:0;border-radius:16px;background:#9b72e8;color:#fff">Скопировать весь SQL</button>
+<p id="m">Нажмите кнопку, затем вставьте в SQL Editor.</p>
+<textarea id="t" readonly translate="no" style="width:100%;height:60vh;box-sizing:border-box;background:#1c1c1e;color:#ddd;border:0;font:11px monospace">create or replace function public.vb_name(c bigint, u uuid) returns text language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select coalesce((select nick from public.vb_users where chat_id = c and user_id = u), (select name from public.profiles where id = u), &#x27;участник&#x27;) $$;
+create or replace function public.vb_mute_check() returns trigger language plpgsql security definer set search_path = &#x27;&#x27; as $$
+declare m timestamptz;
+begin
+  select mute_until into m from public.vb_users u join public.chats c on c.id = u.chat_id
+    where u.chat_id = new.chat_id and u.user_id = new.sender and c.bot_on;
+  if m &gt; now() then raise exception &#x27;Вы в муте ещё % мин.&#x27;, ceil(extract(epoch from m - now()) / 60); end if;
+  return new;
+end $$;
+create or replace function public.vb_lock() returns trigger language plpgsql set search_path = &#x27;&#x27; as $$
+begin
+  if new.body is distinct from old.body then raise exception &#x27;Сообщение бота изменить нельзя&#x27;; end if;
+  return new;
+end $$;
+create or replace function public.vb_run() returns trigger language plpgsql security definer set search_path = &#x27;&#x27; as $$
+declare
+  c bigint := new.chat_id; me uuid := new.sender;
+  line text := btrim(split_part(new.body, E&#x27;\n&#x27;, 1)); l text; rest text; word text; arg text;
+  who uuid; my text; his text; boss boolean; n int; v int; ans text; p record;
+begin
+  if not exists (select 1 from public.chats where id = c and bot_on and kind = &#x27;group&#x27;) then return null; end if;
+  l := lower(line);
+  if l ~ &#x27;^вига[, ]+&#x27; then l := regexp_replace(l, &#x27;^вига[, ]+&#x27;, &#x27;&#x27;); line := regexp_replace(line, &#x27;^\S+[, ]+&#x27;, &#x27;&#x27;); end if;
+  l := regexp_replace(l, &#x27;^!&#x27;, &#x27;&#x27;); line := regexp_replace(line, &#x27;^!&#x27;, &#x27;&#x27;);
+  rest := nullif(btrim(substr(new.body, length(split_part(new.body, E&#x27;\n&#x27;, 1)) + 2)), &#x27;&#x27;);
+  if new.reply_to is not null then select sender into who from public.posts where id = new.reply_to and chat_id = c and bot is null; end if;
+  if l ~ &#x27;@[a-z0-9_]+&#x27; then
+    select p2.id into who from public.profiles p2 join public.members m on m.user_id = p2.id and m.chat_id = c
+      where p2.username = substring(l from &#x27;@([a-z0-9_]+)&#x27;);
+    line := btrim(regexp_replace(line, &#x27;@[A-Za-z0-9_]+&#x27;, &#x27;&#x27;)); l := btrim(regexp_replace(l, &#x27;@[a-z0-9_]+&#x27;, &#x27;&#x27;));
+  end if;
+  word := split_part(l, &#x27; &#x27;, 1);
+  arg := nullif(btrim(substr(line, length(word) + 2)), &#x27;&#x27;);
+  select role into my from public.members where chat_id = c and user_id = me;
+  select role into his from public.members where chat_id = c and user_id = who;
+  boss := my in (&#x27;owner&#x27;,&#x27;admin&#x27;);
+  insert into public.vb_users (chat_id, user_id) values (c, me) on conflict do nothing;
+  if who is not null and his is not null then insert into public.vb_users (chat_id, user_id) values (c, who) on conflict do nothing; end if;
+  -- модерация
+  if word in (&#x27;варн&#x27;,&#x27;мут&#x27;,&#x27;бан&#x27;,&#x27;кик&#x27;) or l in (&#x27;снять варн&#x27;,&#x27;-варн&#x27;,&#x27;размут&#x27;,&#x27;-мут&#x27;,&#x27;разбан&#x27;) or word = &#x27;награда&#x27; then
+    if not boss then ans := &#x27;⛔ Эта команда только для администраторов.&#x27;;
+    elsif who is null then ans := &#x27;Ответьте этой командой на сообщение человека или укажите @имя.&#x27;;
+    elsif who = me or his = &#x27;owner&#x27; or (his = &#x27;admin&#x27; and my &lt;&gt; &#x27;owner&#x27;) then ans := &#x27;⛔ Этого участника трогать нельзя.&#x27;;
+    elsif word = &#x27;варн&#x27; then
+      update public.vb_users set warns = warns + 1 where chat_id = c and user_id = who returning warns into n;
+      if n &gt;= 3 then
+        insert into public.chat_bans values (c, who) on conflict do nothing; delete from public.members where chat_id = c and user_id = who;
+        update public.vb_users set warns = 0 where chat_id = c and user_id = who;
+        ans := format(&#x27;🚫 %s получает третий варн и бан.&#x27;, public.vb_name(c, who));
+      else ans := format(&#x27;⚠️ %s получает варн %s/3.%s&#x27;, public.vb_name(c, who), n, coalesce(E&#x27;\nПричина: &#x27; || left(coalesce(rest, arg), 300), &#x27;&#x27;)); end if;
+    elsif l in (&#x27;снять варн&#x27;,&#x27;-варн&#x27;) then
+      update public.vb_users set warns = greatest(warns - 1, 0) where chat_id = c and user_id = who returning warns into n;
+      ans := format(&#x27;✅ Варн снят. Осталось: %s/3.&#x27;, coalesce(n, 0));
+    elsif word = &#x27;мут&#x27; then
+      n := coalesce(substring(arg from &#x27;\d{1,4}&#x27;)::int, 15);
+      v := n * case when arg ~* &#x27;час&#x27; then 60 when arg ~* &#x27;(дн|день|сут)&#x27; then 1440 else 1 end;
+      v := least(greatest(v, 1), 525600);
+      update public.vb_users set mute_until = now() + make_interval(mins =&gt; v) where chat_id = c and user_id = who;
+      ans := format(&#x27;🔇 %s в муте на %s мин.&#x27;, public.vb_name(c, who), v);
+    elsif l in (&#x27;размут&#x27;,&#x27;-мут&#x27;) then
+      update public.vb_users set mute_until = null where chat_id = c and user_id = who;
+      ans := format(&#x27;🔊 %s снова может писать.&#x27;, public.vb_name(c, who));
+    elsif word = &#x27;бан&#x27; then
+      insert into public.chat_bans values (c, who) on conflict do nothing; delete from public.members where chat_id = c and user_id = who;
+      ans := format(&#x27;🚫 %s забанен.%s&#x27;, public.vb_name(c, who), coalesce(E&#x27;\nПричина: &#x27; || left(coalesce(rest, arg), 300), &#x27;&#x27;));
+    elsif word = &#x27;кик&#x27; then
+      delete from public.members where chat_id = c and user_id = who; ans := format(&#x27;👢 %s исключён.&#x27;, public.vb_name(c, who));
+    elsif l = &#x27;разбан&#x27; then
+      delete from public.chat_bans where chat_id = c and user_id = who; ans := format(&#x27;✅ %s разбанен.&#x27;, public.vb_name(c, who));
+    elsif word = &#x27;награда&#x27; and arg is not null then
+      insert into public.vb_awards (chat_id, user_id, title) values (c, who, left(arg, 60));
+      ans := format(&#x27;🏅 %s получает награду «%s».&#x27;, public.vb_name(c, who), left(arg, 60));
+    end if;
+  elsif l in (&#x27;вига&#x27;,&#x27;бот&#x27;,&#x27;пинг&#x27;) then ans := &#x27;✅ Вига на месте.&#x27;;
+  elsif l in (&#x27;помощь&#x27;,&#x27;команды&#x27;,&#x27;help&#x27;) then ans := E&#x27;📖 Команды Виги\n\nАдминам (ответом на сообщение или с @имя): варн, снять варн, мут 10 мин, размут, бан, разбан, кик, награда Текст\n+правила, +приветствие (текст с новой строки)\n\nВсем: правила, кто админ, варны, муты, банлист\n+ник Имя, -ник, +реп, реп топ, стата, стата сутки, топ, моя стата, кто я, кто ты\nбрак, брак да, брак нет, развод, браки, награды\nобнять, поцеловать, погладить, пожать руку, дать пять, ударить, укусить\nферма, мешок, монетка, кубик, рандом 1 100, инфа Текст, кто Текст, выбери А или Б, шипперим&#x27;;
+  elsif l = &#x27;правила&#x27; then select coalesce(&#x27;📜 Правила:&#x27; || E&#x27;\n&#x27; || rules, &#x27;Правила не заданы. Админ может написать: +правила&#x27;) into ans from public.chats where id = c;
+  elsif l = &#x27;+правила&#x27; then
+    if not boss then ans := &#x27;⛔ Только для администраторов.&#x27;;
+    else update public.chats set rules = left(rest, 2000) where id = c; ans := case when rest is null then &#x27;🗑 Правила удалены.&#x27; else &#x27;✅ Правила сохранены.&#x27; end; end if;
+  elsif l = &#x27;+приветствие&#x27; then
+    if not boss then ans := &#x27;⛔ Только для администраторов.&#x27;;
+    else update public.chats set welcome = left(rest, 500) where id = c; ans := &#x27;✅ Приветствие сохранено.&#x27;; end if;
+  elsif l = &#x27;кто админ&#x27; then
+    select &#x27;👮 Администраторы:&#x27; || E&#x27;\n&#x27; || string_agg(public.vb_name(c, user_id) || case when role = &#x27;owner&#x27; then &#x27; (владелец)&#x27; else &#x27;&#x27; end, E&#x27;\n&#x27; order by role desc) into ans
+      from public.members where chat_id = c and role &lt;&gt; &#x27;member&#x27;;
+  elsif l in (&#x27;варны&#x27;,&#x27;мои варны&#x27;) then
+    who := coalesce(who, me); select warns into n from public.vb_users where chat_id = c and user_id = who;
+    ans := format(&#x27;⚠️ Варны %s: %s/3.&#x27;, public.vb_name(c, who), coalesce(n, 0));
+  elsif l = &#x27;муты&#x27; then
+    select coalesce(&#x27;🔇 В муте:&#x27; || E&#x27;\n&#x27; || string_agg(public.vb_name(c, user_id), E&#x27;\n&#x27;), &#x27;Никто не в муте.&#x27;) into ans from public.vb_users where chat_id = c and mute_until &gt; now();
+  elsif l = &#x27;банлист&#x27; then
+    select coalesce(&#x27;🚫 Забанены:&#x27; || E&#x27;\n&#x27; || string_agg(public.vb_name(c, user_id), E&#x27;\n&#x27;), &#x27;Банлист пуст.&#x27;) into ans from public.chat_bans where chat_id = c;
+  -- ник и репутация
+  elsif word = &#x27;+ник&#x27; and arg is not null then
+    update public.vb_users set nick = left(arg, 24) where chat_id = c and user_id = me; ans := format(&#x27;✅ Теперь вы «%s».&#x27;, left(arg, 24));
+  elsif l = &#x27;-ник&#x27; then update public.vb_users set nick = null where chat_id = c and user_id = me; ans := &#x27;✅ Ник убран.&#x27;;
+  elsif l in (&#x27;+&#x27;,&#x27;+реп&#x27;,&#x27;спасибо&#x27;,&#x27;-реп&#x27;) and who is not null and who &lt;&gt; me and his is not null then
+    insert into public.vb_rep values (c, me, who) on conflict (chat_id, a, b) do update set at = now() where vb_rep.at &lt; now() - interval &#x27;1 hour&#x27;;
+    if found then
+      update public.vb_users set rep = rep + case when l = &#x27;-реп&#x27; then -1 else 1 end where chat_id = c and user_id = who returning rep into n;
+      ans := format(&#x27;%s Репутация %s: %s.&#x27;, case when l = &#x27;-реп&#x27; then &#x27;👎&#x27; else &#x27;👍&#x27; end, public.vb_name(c, who), n);
+    end if;
+  elsif l in (&#x27;реп топ&#x27;,&#x27;рейтинг&#x27;) then
+    select coalesce(&#x27;🏆 Репутация:&#x27; || E&#x27;\n&#x27; || string_agg(format(&#x27;%s. %s — %s&#x27;, i, public.vb_name(c, user_id), rep), E&#x27;\n&#x27; order by i), &#x27;Пока пусто.&#x27;) into ans
+      from (select user_id, rep, row_number() over (order by rep desc) i from public.vb_users where chat_id = c and rep &lt;&gt; 0 limit 10) t;
+  -- статистика
+  elsif l in (&#x27;стата&#x27;,&#x27;топ&#x27;,&#x27;стата сутки&#x27;,&#x27;стата неделя&#x27;,&#x27;стата вся&#x27;,&#x27;топ 10&#x27;) then
+    select &#x27;📊 Сообщения&#x27; || case when l = &#x27;стата сутки&#x27; then &#x27; за сутки&#x27; when l = &#x27;стата неделя&#x27; then &#x27; за неделю&#x27; else &#x27;&#x27; end || &#x27;:&#x27; || E&#x27;\n&#x27; || string_agg(format(&#x27;%s. %s — %s&#x27;, i, public.vb_name(c, sender), k), E&#x27;\n&#x27; order by i) into ans
+      from (select sender, count(*) k, row_number() over (order by count(*) desc) i from public.posts
+        where chat_id = c and bot is null and created_at &gt; case l when &#x27;стата сутки&#x27; then now() - interval &#x27;1 day&#x27; when &#x27;стата неделя&#x27; then now() - interval &#x27;7 days&#x27; else &#x27;-infinity&#x27;::timestamptz end
+        group by sender order by 2 desc limit 10) t;
+  elsif l in (&#x27;моя стата&#x27;,&#x27;кто я&#x27;) or (l = &#x27;кто ты&#x27; and who is not null) then
+    if l &lt;&gt; &#x27;кто ты&#x27; then who := me; end if;
+    select * into p from public.vb_users where chat_id = c and user_id = who;
+    select count(*) into n from public.posts where chat_id = c and sender = who and bot is null;
+    ans := format(E&#x27;👤 %s\nСообщений: %s\nРепутация: %s\nВарны: %s/3\nМонеты: %s&#x27;, public.vb_name(c, who), n, coalesce(p.rep, 0), coalesce(p.warns, 0), coalesce(p.coins, 0));
+  elsif l = &#x27;награды&#x27; then
+    who := coalesce(who, me);
+    select coalesce(format(&#x27;🏅 Награды %s:&#x27;, public.vb_name(c, who)) || E&#x27;\n&#x27; || string_agg(title, E&#x27;\n&#x27; order by id), &#x27;Наград пока нет.&#x27;) into ans from public.vb_awards where chat_id = c and user_id = who;
+  -- браки
+  elsif l = &#x27;брак&#x27; and who is not null and who &lt;&gt; me and his is not null then
+    if exists (select 1 from public.vb_pairs where chat_id = c and ok and (me in (a, b) or who in (a, b))) then ans := &#x27;💔 Кто-то из вас уже в браке.&#x27;;
+    else insert into public.vb_pairs (chat_id, a, b) values (c, me, who) on conflict do nothing;
+      ans := format(&#x27;💍 %s, %s предлагает вам брак. Напишите «брак да» или «брак нет».&#x27;, public.vb_name(c, who), public.vb_name(c, me)); end if;
+  elsif l = &#x27;брак да&#x27; then
+    select a into who from public.vb_pairs where chat_id = c and b = me and not ok order by since desc limit 1;
+    if who is null then ans := &#x27;Вам никто не делал предложение.&#x27;;
+    elsif exists (select 1 from public.vb_pairs where chat_id = c and ok and (me in (a, b) or who in (a, b))) then ans := &#x27;💔 Кто-то из вас уже в браке.&#x27;;
+    else update public.vb_pairs set ok = true, since = now() where chat_id = c and a = who and b = me;
+      ans := format(&#x27;💞 %s и %s теперь в браке!&#x27;, public.vb_name(c, who), public.vb_name(c, me)); end if;
+  elsif l = &#x27;брак нет&#x27; then delete from public.vb_pairs where chat_id = c and b = me and not ok; if found then ans := &#x27;💔 Предложение отклонено.&#x27;; end if;
+  elsif l = &#x27;развод&#x27; then delete from public.vb_pairs where chat_id = c and ok and me in (a, b); ans := case when found then &#x27;💔 Брак расторгнут.&#x27; else &#x27;Вы не в браке.&#x27; end;
+  elsif l in (&#x27;браки&#x27;,&#x27;топ браков&#x27;,&#x27;мой брак&#x27;) then
+    select coalesce(&#x27;💞 Браки:&#x27; || E&#x27;\n&#x27; || string_agg(format(&#x27;%s + %s — %s дн.&#x27;, public.vb_name(c, a), public.vb_name(c, b), extract(day from now() - since)), E&#x27;\n&#x27; order by since), &#x27;Браков пока нет.&#x27;) into ans
+      from public.vb_pairs where chat_id = c and ok and (l &lt;&gt; &#x27;мой брак&#x27; or me in (a, b));
+  -- РП
+  elsif l in (&#x27;обнять&#x27;,&#x27;поцеловать&#x27;,&#x27;погладить&#x27;,&#x27;пожать руку&#x27;,&#x27;дать пять&#x27;,&#x27;ударить&#x27;,&#x27;укусить&#x27;) and who is not null then
+    ans := format(&#x27;%s %s %s %s&#x27;, case l when &#x27;обнять&#x27; then &#x27;🤗&#x27; when &#x27;поцеловать&#x27; then &#x27;😘&#x27; when &#x27;погладить&#x27; then &#x27;🥰&#x27; when &#x27;пожать руку&#x27; then &#x27;🤝&#x27; when &#x27;дать пять&#x27; then &#x27;🖐&#x27; when &#x27;ударить&#x27; then &#x27;👊&#x27; else &#x27;😬&#x27; end,
+      public.vb_name(c, me), case l when &#x27;обнять&#x27; then &#x27;обнимает&#x27; when &#x27;поцеловать&#x27; then &#x27;целует&#x27; when &#x27;погладить&#x27; then &#x27;гладит&#x27; when &#x27;пожать руку&#x27; then &#x27;жмёт руку&#x27; when &#x27;дать пять&#x27; then &#x27;даёт пять&#x27; when &#x27;ударить&#x27; then &#x27;бьёт&#x27; else &#x27;кусает&#x27; end, public.vb_name(c, who));
+  -- игры
+  elsif l = &#x27;ферма&#x27; then
+    v := 5 + floor(random() * 16)::int;
+    update public.vb_users set coins = coins + v, farm_at = now() where chat_id = c and user_id = me and (farm_at is null or farm_at &lt; now() - interval &#x27;4 hours&#x27;) returning coins into n;
+    ans := case when found then format(&#x27;🌾 +%s монет. Всего: %s.&#x27;, v, n) else &#x27;⏳ Ферма ещё не созрела. Приходите позже (раз в 4 часа).&#x27; end;
+  elsif l = &#x27;мешок&#x27; then select format(&#x27;👛 У вас %s монет.&#x27;, coins) into ans from public.vb_users where chat_id = c and user_id = me;
+  elsif l = &#x27;монетка&#x27; then ans := case when random() &lt; .5 then &#x27;🪙 Орёл&#x27; else &#x27;🪙 Решка&#x27; end;
+  elsif l = &#x27;кубик&#x27; then ans := &#x27;🎲 Выпало &#x27; || (1 + floor(random() * 6))::int;
+  elsif l ~ &#x27;^рандом \d{1,9} \d{1,9}$&#x27; then
+    n := split_part(l, &#x27; &#x27;, 2)::int; v := split_part(l, &#x27; &#x27;, 3)::int;
+    ans := &#x27;🎯 &#x27; || (least(n, v) + floor(random() * (abs(v - n) + 1)))::bigint;
+  elsif word = &#x27;инфа&#x27; and arg is not null then ans := format(&#x27;🔮 Вероятность, что %s: %s%%&#x27;, left(arg, 200), floor(random() * 101));
+  elsif word = &#x27;кто&#x27; and arg is not null and arg !~* &#x27;^(я|ты|админ)$&#x27; then
+    select user_id into who from public.members where chat_id = c order by random() limit 1;
+    ans := format(&#x27;🔎 Думаю, %s — %s&#x27;, left(arg, 200), public.vb_name(c, who));
+  elsif word = &#x27;выбери&#x27; and arg ~* &#x27; или &#x27; then
+    ans := &#x27;👉 &#x27; || left((select x from regexp_split_to_table(arg, &#x27;\s+[Ии][Лл][Ии]\s+&#x27;) x order by random() limit 1), 200);
+  elsif l = &#x27;шипперим&#x27; then
+    select format(&#x27;💘 Пара дня: %s и %s&#x27;, public.vb_name(c, (array_agg(user_id))[1]), public.vb_name(c, (array_agg(user_id))[2])) into ans
+      from (select user_id from public.members where chat_id = c order by random() limit 2) t having count(*) = 2;
+  end if;
+  if ans is not null then
+    insert into public.posts (chat_id, sender, body, reply_to, bot) values (c, me, left(ans, 4000), new.id, &#x27;Вига&#x27;);
+  end if;
+  return null;
+end $$;
+drop trigger if exists vb_mute on public.posts;
+create trigger vb_mute before insert on public.posts for each row when (new.bot is null) execute function public.vb_mute_check();
+drop trigger if exists vb_run on public.posts;
+create trigger vb_run after insert on public.posts for each row when (new.bot is null) execute function public.vb_run();
+drop trigger if exists vb_lock on public.posts;
+create trigger vb_lock before update on public.posts for each row when (old.bot is not null) execute function public.vb_lock();
+drop trigger if exists post_rules on public.posts;
+create trigger post_rules before insert on public.posts for each row when (new.bot is null) execute function public.post_rules();
+revoke execute on function public.vb_name(bigint,uuid) from public, anon, authenticated;
+notify pgrst, &#x27;reload schema&#x27;;
+select &#x27;ГОТОВО&#x27; as result;
+</textarea>
+<script>
+b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}m.textContent='Скопировано: '+t.value.length+' символов';};
+</script>

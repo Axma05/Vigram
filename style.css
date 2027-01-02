@@ -323,3 +323,4 @@ input[type=radio]{width:22px;height:22px;min-height:0;flex:none;padding:0;margin
 :root[data-skin="cyber"]{--bg:#07111c;--card:#0f1f30;--chat:#040b13;--in:#102235;--out:#0a6c74;--tx:#e8fdff;--mut:#7fa6b3;--line:#0f2436;--hov:#132a40;--acc:#22e0d0;color-scheme:dark}
 :root[data-skin="obsidian"]{--bg:#000;--card:#111113;--chat:#000;--in:#161619;--out:#33333a;--tx:#eee;--mut:#808087;--line:#1d1d21;--hov:#17171a;--acc:#b9b9c6;color-scheme:dark}
 @media (prefers-reduced-motion:no-preference){#modal .box{animation:slidein .2s ease-out}.feed{animation:fadein .2s ease-out}@keyframes slidein{from{transform:translateX(24px);opacity:.3}}@keyframes fadein{from{opacity:.2}}}
+.kset{margin:8px 10px;flex:none}#bl{display:grid;gap:10px}.msg.botmsg{align-self:flex-start;background:var(--in);color:var(--tx);white-space:normal}.msg.botmsg>span:not(.meta){white-space:pre-wrap}
